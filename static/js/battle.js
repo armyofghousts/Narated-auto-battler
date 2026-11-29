@@ -1,3 +1,4 @@
+const PLAYBACK_INTERVAL_MS = 8000;
 const battle = storageGet("wh.battle");
 const missing = document.getElementById("missing");
 const playback = document.getElementById("playback");
@@ -8,6 +9,23 @@ if (!battle || !Array.isArray(battle.roundRecords)) {
   playback.hidden = true;
 } else {
   play(battle);
+}
+
+function formatStat(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    return String(value ?? "");
+  }
+  return number.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+}
+
+function storedStory() {
+  const saved = storageGet("wh.narration");
+  const token = storageGet("wh.battleToken");
+  if (!saved || !token || saved.battleToken !== token || !saved.story) {
+    return null;
+  }
+  return saved.story;
 }
 
 function play(result) {
@@ -22,14 +40,22 @@ function play(result) {
   let finished = false;
   let playbackStarted = false;
   let timer = null;
+  let narrationController = null;
   const log = document.getElementById("narration-log");
   const current = document.getElementById("current-round");
   const progress = document.getElementById("progress");
   const progressBar = document.getElementById("progress-bar");
   const narrationStatus = document.getElementById("narration-status");
+  const narrationBanner = document.getElementById("narration-banner");
+  const narrationHint = document.getElementById("narration-hint");
+
+  if (!storageGet("wh.battleToken")) {
+    storageSet("wh.battleToken", `local-${Date.now().toString(36)}`);
+  }
+  const battleToken = storageGet("wh.battleToken");
 
   function delay() {
-    return Number(document.getElementById("speed").value);
+    return PLAYBACK_INTERVAL_MS;
   }
 
   function clearTimer() {
@@ -46,15 +72,21 @@ function play(result) {
     if (narrationState === "ai") {
       narrationStatus.textContent = "AI narration ready.";
       narrationStatus.className = "ok";
+      narrationBanner.classList.remove("is-loading");
+      narrationHint.hidden = true;
       return;
     }
     if (narrationState === "pending") {
       narrationStatus.textContent = "Generating AI battle narration...";
       narrationStatus.className = "";
+      narrationBanner.classList.add("is-loading");
+      narrationHint.hidden = false;
       return;
     }
     narrationStatus.textContent = "AI narration unavailable.";
     narrationStatus.className = "error";
+    narrationBanner.classList.remove("is-loading");
+    narrationHint.hidden = true;
   }
 
   function roundNarrative(record) {
@@ -67,22 +99,34 @@ function play(result) {
     return "AI narration unavailable.";
   }
 
+  function visibleRecord() {
+    if (finished && rounds.length > 0) {
+      return rounds[rounds.length - 1];
+    }
+    if (revealed === 0) {
+      return null;
+    }
+    return rounds[revealed - 1];
+  }
+
   function render() {
     updateNarrationStatus();
-    const shown = revealed === 0 ? 0 : rounds[revealed - 1].round;
-    if (!playbackStarted && narrationState === "pending") {
+    if (finished) {
+      current.textContent = total === 0 ? "No rounds were fought." : `Round ${total} of ${total}`;
+    } else if (!playbackStarted && narrationState === "pending") {
       current.textContent = total === 0 ? "No rounds were fought." : "Waiting for AI battle narration...";
     } else {
+      const shown = revealed === 0 ? 0 : rounds[revealed - 1].round;
       current.textContent = total === 0 ? "No rounds were fought." : `Round ${shown} of ${total}`;
     }
-    const percent = total === 0 ? 100 : Math.round((revealed / total) * 100);
+    const percent = finished || total === 0 ? 100 : Math.round((revealed / total) * 100);
     progressBar.style.width = `${percent}%`;
     progress.setAttribute("aria-valuenow", String(percent));
-    const record = revealed === 0 ? null : rounds[revealed - 1];
+    const record = visibleRecord();
     renderStatus("status-a", "Army A", result.armyA, record);
     renderStatus("status-b", "Army B", result.armyB, record);
     log.replaceChildren();
-    if (!playbackStarted && narrationState === "pending") {
+    if (revealed === 0 && narrationState === "pending") {
       log.appendChild(line("Generating AI battle narration..."));
       return;
     }
@@ -91,15 +135,20 @@ function play(result) {
     });
   }
 
-  function finish() {
-    if (finished) {
-      return;
+  function finish(scroll) {
+    if (!finished) {
+      finished = true;
+      paused = true;
+      clearTimer();
+      if (narrationState !== "pending") {
+        revealed = rounds.length;
+      }
+      render();
+      showResults(result);
     }
-    finished = true;
-    clearTimer();
-    revealed = rounds.length;
-    render();
-    showResults(result);
+    if (scroll) {
+      finalResults.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function schedule() {
@@ -119,7 +168,7 @@ function play(result) {
   }
 
   function startPlayback() {
-    if (playbackStarted) {
+    if (playbackStarted || finished) {
       return;
     }
     playbackStarted = true;
@@ -157,6 +206,9 @@ function play(result) {
     } else {
       narrationState = "unavailable";
     }
+    if (finished && narrationState === "ai") {
+      revealed = rounds.length;
+    }
     render();
     if (finished) {
       showResults(result);
@@ -164,7 +216,7 @@ function play(result) {
   }
 
   function loadNarration() {
-    const saved = storageGet("wh.narration");
+    const saved = storedStory();
     if (saved) {
       applyStory(saved);
       startPlayback();
@@ -172,18 +224,31 @@ function play(result) {
     }
     updateNarrationStatus();
     render();
-    api("/api/battle/narrate", { result })
+    narrationController = new AbortController();
+    api("/api/battle/narrate", { result }, { signal: narrationController.signal })
       .then((story) => {
-        storageSet("wh.narration", story);
+        if (storageGet("wh.battleToken") !== battleToken) {
+          return;
+        }
+        storageSet("wh.narration", { battleToken, story });
         applyStory(story);
-        startPlayback();
+        if (!finished) {
+          startPlayback();
+        }
       })
-      .catch(() => {
+      .catch((error) => {
+        if (error && error.name === "AbortError") {
+          return;
+        }
+        if (storageGet("wh.battleToken") !== battleToken) {
+          return;
+        }
         narrationState = "unavailable";
         render();
-        startPlayback();
         if (finished) {
           showResults(result);
+        } else {
+          startPlayback();
         }
       });
   }
@@ -201,13 +266,17 @@ function play(result) {
         : (battleResult.deterministicSummary || "");
     const assessmentTitle = document.getElementById("tactical-assessment-title");
     const assessment = document.getElementById("assessment");
+    const assessmentBlock = document.getElementById("tactical-assessment-block");
+    assessmentTitle.textContent = "AI Tactical Assessment";
     if (narrationState === "ai" && aiAssessment) {
-      assessmentTitle.textContent = "AI Tactical Assessment";
+      assessmentBlock.classList.remove("is-loading");
       assessment.textContent = aiAssessment;
+    } else if (narrationState === "pending") {
+      assessmentBlock.classList.add("is-loading");
+      assessment.textContent = "Generating AI tactical assessment...";
     } else {
-      assessmentTitle.textContent = "Tactical Assessment";
-      assessment.textContent =
-        battleResult.deterministicAssessment || "AI narration unavailable.";
+      assessmentBlock.classList.remove("is-loading");
+      assessment.textContent = "AI narration unavailable.";
     }
     document.getElementById("source-line").textContent = sourceLine();
     const host = document.getElementById("compositions");
@@ -218,7 +287,7 @@ function play(result) {
 
   function sourceLine() {
     if (narrationState === "ai") {
-      return "Narration source: AI, checked against the recorded simulation.";
+      return "Narration source: AI.";
     }
     if (narrationState === "pending") {
       return "Narration source: waiting for AI battle narration.";
@@ -226,15 +295,33 @@ function play(result) {
     return "Narration source: AI narration unavailable.";
   }
 
+  function stopNarrationRequest() {
+    if (narrationController) {
+      narrationController.abort();
+    }
+  }
+
+  document.querySelectorAll("a.return-builder").forEach((link) => {
+    link.addEventListener("click", stopNarrationRequest);
+  });
+  window.addEventListener("pagehide", stopNarrationRequest);
+
   document.getElementById("pause").addEventListener("click", () => {
+    if (!playbackStarted || finished) {
+      return;
+    }
     paused = true;
     clearTimer();
+    document.getElementById("pause").classList.add("is-active");
+    document.getElementById("resume").classList.remove("is-active");
   });
   document.getElementById("resume").addEventListener("click", () => {
     if (finished || !playbackStarted) {
       return;
     }
     paused = false;
+    document.getElementById("pause").classList.remove("is-active");
+    document.getElementById("resume").classList.add("is-active");
     schedule();
   });
   document.getElementById("next-round").addEventListener("click", () => {
@@ -253,18 +340,11 @@ function play(result) {
     }
   });
   document.getElementById("skip").addEventListener("click", () => {
-    if (!playbackStarted && narrationState === "pending") {
-      return;
-    }
-    finish();
-  });
-  document.getElementById("speed").addEventListener("change", () => {
-    if (!paused && !finished && playbackStarted) {
-      schedule();
-    }
+    finish(true);
   });
   document.getElementById("new-battle").addEventListener("click", () => {
-    ["wh.setup", "wh.armyA", "wh.armyB", "wh.battle", "wh.narration"].forEach((key) => {
+    stopNarrationRequest();
+    ["wh.setup", "wh.armyA", "wh.armyB", "wh.battle", "wh.narration", "wh.battleToken"].forEach((key) => {
       sessionStorage.removeItem(key);
     });
     window.location.href = "/";
@@ -290,8 +370,8 @@ function renderStatus(elementId, armyName, army, record) {
   const dealt = armyName === "Army A" ? record.damageDealtByA : record.damageDealtByB;
   const received = armyName === "Army A" ? record.damageReceivedByA : record.damageReceivedByB;
   const casualties = side.reduce((sum, unit) => sum + Number(unit.casualties), 0);
-  host.appendChild(line(`Remaining soldiers: ${soldiers}`));
-  host.appendChild(line(`Remaining health: ${health}`));
+  host.appendChild(line(`Remaining soldiers: ${formatStat(soldiers)}`));
+  host.appendChild(line(`Remaining health: ${formatStat(health)}`));
   const bar = document.createElement("div");
   bar.className = "health-bar";
   const fill = document.createElement("span");
@@ -299,9 +379,9 @@ function renderStatus(elementId, armyName, army, record) {
   fill.style.width = `${scale}%`;
   bar.appendChild(fill);
   host.appendChild(bar);
-  host.appendChild(line(`Damage dealt ${dealt}. Damage received ${received}. Casualties ${casualties}.`));
+  host.appendChild(line(`Damage dealt ${formatStat(dealt)}. Damage received ${formatStat(received)}. Casualties ${formatStat(casualties)}.`));
   side.forEach((unit) => {
-    host.appendChild(line(`${unit.name}: ${unit.survivingCount} surviving`));
+    host.appendChild(line(`${unit.name}: ${formatStat(unit.survivingCount)} surviving`));
   });
 }
 
@@ -334,7 +414,7 @@ function compositionCard(title, army) {
   section.appendChild(heading);
   const points = document.createElement("p");
   points.textContent =
-    `Initial points ${army.initialPoints}. Surviving original points ${army.survivingOriginalPoints} (${army.survivingValuePercentage}%).`;
+    `Initial points ${formatStat(army.initialPoints)}. Surviving original points ${formatStat(army.survivingOriginalPoints)} (${formatStat(army.survivingValuePercentage)}%).`;
   section.appendChild(points);
   const table = document.createElement("table");
   const head = document.createElement("thead");
@@ -345,7 +425,7 @@ function compositionCard(title, army) {
     const row = document.createElement("tr");
     [unit.name, unit.initialCount, unit.survivingCount, unit.casualties, unit.summonedCount].forEach((value) => {
       const cell = document.createElement("td");
-      cell.textContent = value;
+      cell.textContent = formatStat(value);
       row.appendChild(cell);
     });
     body.appendChild(row);

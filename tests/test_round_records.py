@@ -279,7 +279,9 @@ def test_final_results_stay_hidden_until_playback_finishes():
     html = (ROOT / "templates" / "battle_results.html").read_text(encoding="utf-8")
     script = (ROOT / "static" / "js" / "battle.js").read_text(encoding="utf-8")
     assert 'id="final-results" hidden' in html
-    assert 'value="7000" selected' in html
+    assert "Playback speed" not in html
+    assert 'id="speed"' not in html
+    assert "8000" in script
     assert ">Next Round<" in html
     assert ">Pause<" in html
     assert ">Resume<" in html

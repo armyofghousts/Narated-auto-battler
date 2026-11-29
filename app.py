@@ -71,7 +71,7 @@ def create_app() -> Flask:
 
     @app.get("/")
     def setup_page():
-        return _page("index.html")
+        return _page("army_builder.html")
 
     @app.get("/army-builder")
     def army_builder_page():

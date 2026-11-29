@@ -3,21 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Army Builder</title>
+  <title>Warhammer Army Builder &amp; Battle Simulator</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
   <main class="page">
-    <h1>Army Builder</h1>
-    <p id="budget-line"></p>
-    <p><a href="/">Change setup</a></p>
+    <header class="masthead">
+      <div class="title-block">
+        <h1>Warhammer Army Builder &amp; Battle Simulator</h1>
+        <p class="subtitle">Choose a faction for each army, spend the shared points budget, then start the battle.</p>
+      </div>
+      <div class="mast-controls">
+        <label class="budget-field">
+          Shared points budget
+          <input id="budget" name="budget" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1000" aria-describedby="builder-error">
+        </label>
+        <p id="battle-readiness">Both armies must be valid before the battle can start.</p>
+        <button id="start-battle" class="primary" type="button" disabled>Start Battle</button>
+      </div>
+    </header>
+    <p id="builder-status" class="status-note" aria-live="polite"></p>
     <p id="builder-error" class="error" role="alert"></p>
     <div class="columns">
       <section id="panel-a" class="army-panel"></section>
       <section id="panel-b" class="army-panel"></section>
-    </div>
-    <div class="actions">
-      <button id="start-battle" type="button" disabled>Start Battle</button>
     </div>
   </main>
   <script src="/static/js/common.js"></script>

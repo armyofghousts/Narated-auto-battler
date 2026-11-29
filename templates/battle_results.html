@@ -8,36 +8,37 @@
 </head>
 <body>
   <main class="page">
-    <h1>Battle Results</h1>
-    <p id="missing" hidden>No battle is saved. <a href="/army-builder">Return to the army builder</a>.</p>
-    <section id="playback">
-      <p id="narration-status" aria-live="polite">Generating AI battle narration...</p>
+    <header class="masthead">
+      <h1>Battle Results</h1>
+      <a class="button return-builder" id="return-builder" href="/army-builder">Return to Army Builder</a>
+    </header>
+    <p id="missing" class="panel note-panel" hidden>No battle is saved. <a class="return-builder" href="/army-builder">Return to the army builder</a>.</p>
+    <section id="playback" class="panel">
+      <div id="narration-banner" class="narration-banner is-loading">
+        <span class="spinner" aria-hidden="true"></span>
+        <div>
+          <p id="narration-status" aria-live="polite">Generating AI battle narration...</p>
+          <p id="narration-hint">The battle simulation is complete. The application is waiting only for AI narration.</p>
+        </div>
+      </div>
       <p id="current-round"></p>
       <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div id="progress-bar"></div>
       </div>
       <div class="columns">
-        <section id="status-a"></section>
-        <section id="status-b"></section>
+        <section id="status-a" class="status-card"></section>
+        <section id="status-b" class="status-card"></section>
       </div>
       <div class="actions">
         <button id="pause" type="button">Pause</button>
         <button id="resume" type="button">Resume</button>
         <button id="next-round" type="button">Next Round</button>
         <button id="skip" type="button">Skip to Results</button>
-        <label>
-          Playback speed
-          <select id="speed">
-            <option value="7000" selected>7 seconds</option>
-            <option value="3000">3 seconds</option>
-            <option value="1000">1 second</option>
-            <option value="400">0.4 seconds</option>
-          </select>
-        </label>
+        <a class="button return-builder" href="/army-builder">Return to Army Builder</a>
       </div>
       <ol id="narration-log"></ol>
     </section>
-    <section id="final-results" hidden>
+    <section id="final-results" hidden class="panel">
       <h2 id="winner-line"></h2>
       <p id="summary-line"></p>
       <section id="tactical-assessment-block">
@@ -47,7 +48,7 @@
       <p id="source-line"></p>
       <div class="columns" id="compositions"></div>
       <div class="actions">
-        <a class="button" href="/army-builder">Return to Army Builder</a>
+        <a class="button return-builder" href="/army-builder">Return to Army Builder</a>
         <button id="new-battle" type="button">Start New Battle</button>
       </div>
     </section>

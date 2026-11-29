@@ -1,4 +1,4 @@
-async function api(path, body) {
+async function api(path, body, extra) {
   const options = body === undefined
     ? { headers: { Accept: "application/json" } }
     : {
@@ -6,6 +6,9 @@ async function api(path, body) {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(body),
       };
+  if (extra && extra.signal) {
+    options.signal = extra.signal;
+  }
   const response = await fetch(path, options);
   let data = {};
   try {

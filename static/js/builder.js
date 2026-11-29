@@ -15,10 +15,23 @@ const TRAIT_LABELS = {
   flame_rebirth: "Flame rebirth",
 };
 
-const setup = storageGet("wh.setup");
-if (!setup) {
-  window.location.href = "/";
-  throw new Error("Battle setup is missing.");
+const setup = storageGet("wh.setup") || {
+  budget: 1000,
+  armyA: { faction: "", mode: "manual", allowEnemyInfo: false },
+  armyB: { faction: "", mode: "manual", allowEnemyInfo: false },
+};
+setup.armyA = {
+  faction: setup.armyA && setup.armyA.faction ? setup.armyA.faction : "",
+  mode: setup.armyA && setup.armyA.mode === "ai" ? "ai" : "manual",
+  allowEnemyInfo: Boolean(setup.armyA && setup.armyA.allowEnemyInfo),
+};
+setup.armyB = {
+  faction: setup.armyB && setup.armyB.faction ? setup.armyB.faction : "",
+  mode: setup.armyB && setup.armyB.mode === "ai" ? "ai" : "manual",
+  allowEnemyInfo: Boolean(setup.armyB && setup.armyB.allowEnemyInfo),
+};
+if (!Number.isInteger(setup.budget) || setup.budget < 1 || setup.budget > 1000000) {
+  setup.budget = 1000;
 }
 
 const units = { A: [], B: [] };
@@ -28,8 +41,8 @@ const validation = {
   B: { valid: false, errors: [] },
 };
 const timers = { A: null, B: null };
-
-document.getElementById("budget-line").textContent = `Shared points budget: ${setup.budget}`;
+const catalogToken = { A: 0, B: 0 };
+const bound = { A: false, B: false };
 
 function sideInfo(side) {
   return side === "A" ? setup.armyA : setup.armyB;
@@ -39,36 +52,99 @@ function other(side) {
   return side === "A" ? "B" : "A";
 }
 
+function saveSetup() {
+  storageSet("wh.setup", setup);
+}
+
+function sanitizeWholeNumber(raw) {
+  const digits = String(raw).replace(/\D+/g, "");
+  if (digits === "") {
+    return "";
+  }
+  return digits.replace(/^0+(?=\d)/, "");
+}
+
+function selectOnFocus(input) {
+  const selectAll = () => input.select();
+  input.addEventListener("focus", () => {
+    window.setTimeout(selectAll, 0);
+  });
+  input.addEventListener("click", selectAll);
+}
+
+function readBudget() {
+  const raw = document.getElementById("budget").value.trim();
+  if (!/^\d+$/.test(raw)) {
+    return null;
+  }
+  const budget = Number(raw);
+  if (budget < 1 || budget > 1000000) {
+    return null;
+  }
+  return budget;
+}
+
 function renderShell(side) {
-  const info = sideInfo(side);
   const panel = document.getElementById(side === "A" ? "panel-a" : "panel-b");
-  const generate = info.mode === "ai"
-    ? `<button type="button" id="generate-${side}">AI Generate Army</button>`
-    : "";
   panel.innerHTML = `
-    <h2>Army ${side}</h2>
-    <p>${info.faction} · ${info.mode === "ai" ? "AI-assisted creation" : "Manual creation"}</p>
-    <p id="cost-${side}"></p>
-    <p id="status-${side}"></p>
-    <p id="note-${side}"></p>
+    <div class="panel-head">
+      <h2>Army ${side}</h2>
+      <label>Faction
+        <select id="faction-${side}"></select>
+      </label>
+    </div>
+    <fieldset class="mode-choice">
+      <legend>Creation</legend>
+      <label><input type="radio" name="mode-${side}" value="manual" checked> Manual creation</label>
+      <label><input type="radio" name="mode-${side}" value="ai"> AI-assisted creation</label>
+    </fieldset>
+    <div class="meter-block">
+      <p id="cost-${side}" class="cost-line"></p>
+      <div class="points-meter" aria-hidden="true"><span id="meter-${side}"></span></div>
+      <p id="status-${side}" class="status-line"></p>
+    </div>
+    <p id="note-${side}" class="note"></p>
     <label>Spell
       <select id="spell-${side}"><option value="">No spell</option></select>
     </label>
-    <table>
-      <thead>
-        <tr>
-          <th></th><th>Unit</th><th>Cost</th><th>Attack</th><th>Defense</th><th>Health</th><th>Line</th><th>Traits</th><th>Quantity</th>
-        </tr>
-      </thead>
-      <tbody id="rows-${side}"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table class="unit-table">
+        <colgroup>
+          <col class="col-portrait">
+          <col class="col-name">
+          <col class="col-cost">
+          <col class="col-attack">
+          <col class="col-defense">
+          <col class="col-health">
+          <col class="col-line">
+          <col class="col-traits">
+          <col class="col-qty">
+        </colgroup>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Unit</th>
+            <th class="num">Cost</th>
+            <th class="num">Attack</th>
+            <th class="num">Defense</th>
+            <th class="num">Health</th>
+            <th class="num">Line</th>
+            <th>Traits</th>
+            <th class="num">Quantity</th>
+          </tr>
+        </thead>
+        <tbody id="rows-${side}"></tbody>
+      </table>
+    </div>
     <label>Strategy instructions
       <textarea id="strategy-${side}" maxlength="2000" placeholder="Optional instructions for the AI."></textarea>
     </label>
-    ${generate}
-    <label><input id="permit-${side}" type="checkbox"> Permit AI to view the opposing army</label>
-    <button type="button" id="optimize-${side}" disabled>AI Optimize Army</button>
-    <div id="preview-${side}" hidden></div>
+    <div class="panel-actions">
+      <button type="button" id="generate-${side}">AI Generate Army</button>
+      <button type="button" id="optimize-${side}" disabled>AI Optimize Army</button>
+    </div>
+    <label class="check"><input id="permit-${side}" type="checkbox"> Permit AI to view the opposing army</label>
+    <div id="preview-${side}" class="preview" hidden></div>
   `;
 }
 
@@ -80,6 +156,15 @@ function initials(name) {
   return name.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "UN";
 }
 
+function addCell(row, value, className) {
+  const cell = document.createElement("td");
+  if (className) {
+    cell.className = className;
+  }
+  cell.textContent = value;
+  row.appendChild(cell);
+}
+
 function fillRows(side) {
   const body = document.getElementById(`rows-${side}`);
   units[side].forEach((unit) => {
@@ -89,8 +174,9 @@ function fillRows(side) {
       const image = document.createElement("img");
       image.src = unit.image;
       image.alt = "";
-      image.width = 36;
-      image.height = 36;
+      image.className = "unit-image";
+      image.width = 30;
+      image.height = 30;
       portrait.appendChild(image);
     } else {
       const placeholder = document.createElement("div");
@@ -99,17 +185,20 @@ function fillRows(side) {
       portrait.appendChild(placeholder);
     }
     row.appendChild(portrait);
-    [unit.name, unit.cost, unit.attack, unit.defense, unit.health, `Line ${unit.line}`, traitText(unit.types)].forEach((value) => {
-      const cell = document.createElement("td");
-      cell.textContent = value;
-      row.appendChild(cell);
-    });
+    addCell(row, unit.name, "unit-name");
+    addCell(row, unit.cost, "num");
+    addCell(row, unit.attack, "num");
+    addCell(row, unit.defense, "num");
+    addCell(row, unit.health, "num");
+    addCell(row, `Line ${unit.line}`, "num");
+    addCell(row, traitText(unit.types), "traits");
     const quantityCell = document.createElement("td");
     const input = document.createElement("input");
     input.className = "quantity";
-    input.type = "number";
-    input.min = "0";
-    input.step = "1";
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.autocomplete = "off";
+    input.spellcheck = false;
     input.value = "0";
     input.dataset.unitId = unit.id;
     input.setAttribute("aria-label", `${unit.name} quantity`);
@@ -130,15 +219,38 @@ function fillSpells(side) {
   });
 }
 
+function fillFactionSelect(side, factions) {
+  const select = document.getElementById(`faction-${side}`);
+  select.replaceChildren();
+  factions.forEach((faction) => {
+    const option = document.createElement("option");
+    option.value = faction;
+    option.textContent = faction;
+    select.appendChild(option);
+  });
+}
+
 function quantityInputs(side) {
   return [...document.querySelectorAll(`#rows-${side} input`)];
 }
 
 function readQuantity(input) {
-  if (input.value.trim() === "") {
+  const raw = input.value.trim();
+  if (raw === "") {
     return 0;
   }
-  return Number(input.value);
+  if (!/^\d+$/.test(raw)) {
+    return 0;
+  }
+  return Number(raw);
+}
+
+function displayQuantity(value) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 0) {
+    return "0";
+  }
+  return String(number);
 }
 
 function magePresent(side) {
@@ -172,7 +284,7 @@ function readArmy(side) {
 function applyComposition(side, army, explanation) {
   const byId = new Map((army.units || []).map((unit) => [unit.unitId, unit.quantity]));
   quantityInputs(side).forEach((input) => {
-    input.value = byId.has(input.dataset.unitId) ? byId.get(input.dataset.unitId) : 0;
+    input.value = byId.has(input.dataset.unitId) ? displayQuantity(byId.get(input.dataset.unitId)) : "0";
   });
   syncSpell(side);
   const select = document.getElementById(`spell-${side}`);
@@ -192,9 +304,14 @@ function restore(side) {
   document.getElementById(`strategy-${side}`).value = saved.strategy || "";
 }
 
+function saveArmy(side) {
+  storageSet(side === "A" ? "wh.armyA" : "wh.armyB", readArmy(side));
+  saveSetup();
+}
+
 function saveArmies() {
-  storageSet("wh.armyA", readArmy("A"));
-  storageSet("wh.armyB", readArmy("B"));
+  saveArmy("A");
+  saveArmy("B");
 }
 
 function localCost(side) {
@@ -208,10 +325,19 @@ function localCost(side) {
   }, 0);
 }
 
-function showCost(side) {
-  const spent = localCost(side);
-  document.getElementById(`cost-${side}`).textContent =
-    `Cost ${spent}. Remaining ${setup.budget - spent}. Budget ${setup.budget}.`;
+function showCost(side, spentValue, remainingValue, budgetValue) {
+  const spent = spentValue === undefined ? localCost(side) : spentValue;
+  const budget = budgetValue === undefined ? setup.budget : budgetValue;
+  const remaining = remainingValue === undefined ? budget - spent : remainingValue;
+  const costLine = document.getElementById(`cost-${side}`);
+  costLine.textContent = `Cost ${spent}. Remaining ${remaining}. Budget ${budget}.`;
+  costLine.classList.toggle("error", spent > budget);
+  const meter = document.getElementById(`meter-${side}`);
+  if (meter) {
+    const ratio = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
+    meter.style.width = `${ratio}%`;
+    meter.classList.toggle("over", spent > budget);
+  }
 }
 
 async function validate(side) {
@@ -230,15 +356,14 @@ async function validate(side) {
     const status = document.getElementById(`status-${side}`);
     status.textContent = result.valid ? "Army is valid." : result.errors.join(" ");
     status.className = result.valid ? "ok" : "error";
-    document.getElementById(`cost-${side}`).textContent =
-      `Cost ${result.totalPoints}. Remaining ${result.remainingPoints}. Budget ${result.maximumBudget}.`;
+    showCost(side, result.totalPoints, result.remainingPoints, result.maximumBudget);
   } catch (error) {
     validation[side] = { valid: false, errors: [errorText(error)] };
     const status = document.getElementById(`status-${side}`);
     status.textContent = errorText(error);
     status.className = "error";
   }
-  saveArmies();
+  saveArmy(side);
   updateButtons();
 }
 
@@ -251,10 +376,24 @@ function scheduleValidate(side) {
 
 function updateButtons() {
   const bothValid = Boolean(validation.A.valid && validation.B.valid);
-  document.getElementById("start-battle").disabled = !bothValid;
+  const budgetOk = readBudget() !== null;
+  document.getElementById("start-battle").disabled = !(bothValid && budgetOk);
+  const readiness = document.getElementById("battle-readiness");
+  if (bothValid && budgetOk) {
+    readiness.textContent = "Both armies are valid.";
+    readiness.className = "ok";
+  } else {
+    readiness.textContent = "Both armies must be valid before the battle can start.";
+    readiness.className = "";
+  }
   ["A", "B"].forEach((side) => {
+    const optimize = document.getElementById(`optimize-${side}`);
+    if (!optimize) {
+      return;
+    }
     const permitted = document.getElementById(`permit-${side}`).checked;
-    document.getElementById(`optimize-${side}`).disabled = !(bothValid && permitted);
+    const generating = document.getElementById(`generate-${side}`).classList.contains("is-busy");
+    optimize.disabled = !(bothValid && permitted) || generating;
   });
 }
 
@@ -301,6 +440,8 @@ function renderPreview(side, data) {
     candidates.appendChild(item);
   });
   box.appendChild(candidates);
+  const actions = document.createElement("div");
+  actions.className = "panel-actions";
   const accept = document.createElement("button");
   accept.type = "button";
   accept.textContent = "Accept";
@@ -315,21 +456,132 @@ function renderPreview(side, data) {
   reject.addEventListener("click", () => {
     box.hidden = true;
   });
-  box.appendChild(accept);
-  box.appendChild(reject);
+  actions.appendChild(accept);
+  actions.appendChild(reject);
+  box.appendChild(actions);
+}
+
+function wireQuantities(side) {
+  quantityInputs(side).forEach((input) => {
+    selectOnFocus(input);
+    input.addEventListener("input", () => {
+      const next = sanitizeWholeNumber(input.value);
+      if (input.value !== next) {
+        input.value = next;
+      }
+      scheduleValidate(side);
+    });
+    input.addEventListener("blur", () => {
+      if (input.value.trim() === "") {
+        input.value = "0";
+      }
+      scheduleValidate(side);
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        input.blur();
+      }
+    });
+  });
+}
+
+function applyMode(side) {
+  const modeInput = document.querySelector(`input[name="mode-${side}"][value="${sideInfo(side).mode}"]`);
+  if (modeInput) {
+    modeInput.checked = true;
+  }
+  document.getElementById(`permit-${side}`).checked = sideInfo(side).allowEnemyInfo;
+  const faction = document.getElementById(`faction-${side}`);
+  if (sideInfo(side).faction) {
+    faction.value = sideInfo(side).faction;
+  }
+}
+
+async function loadCatalog(side, restoreArmy) {
+  const requestId = ++catalogToken[side];
+  const faction = sideInfo(side).faction;
+  const unitData = await api(`/api/units?faction=${encodeURIComponent(faction)}`);
+  if (requestId !== catalogToken[side]) {
+    return;
+  }
+  const spellData = await api(`/api/spells?faction=${encodeURIComponent(faction)}`);
+  if (requestId !== catalogToken[side]) {
+    return;
+  }
+  units[side] = unitData.units;
+  spells[side] = spellData.spells;
+  document.getElementById(`rows-${side}`).replaceChildren();
+  const select = document.getElementById(`spell-${side}`);
+  select.replaceChildren();
+  const empty = document.createElement("option");
+  empty.value = "";
+  empty.textContent = "No spell";
+  select.appendChild(empty);
+  select.disabled = false;
+  fillRows(side);
+  fillSpells(side);
+  wireQuantities(side);
+  if (restoreArmy) {
+    restore(side);
+  } else {
+    syncSpell(side);
+  }
+  showCost(side);
+}
+
+function setGenerating(side, busy) {
+  const button = document.getElementById(`generate-${side}`);
+  button.disabled = busy;
+  button.classList.toggle("is-busy", busy);
+  button.setAttribute("aria-busy", busy ? "true" : "false");
+  document.getElementById(`faction-${side}`).disabled = busy;
+  if (busy) {
+    document.getElementById(`optimize-${side}`).disabled = true;
+  }
 }
 
 function bind(side) {
-  quantityInputs(side).forEach((input) => {
-    input.addEventListener("input", () => scheduleValidate(side));
+  if (bound[side]) {
+    return;
+  }
+  bound[side] = true;
+  document.getElementById(`faction-${side}`).addEventListener("change", async () => {
+    const select = document.getElementById(`faction-${side}`);
+    const nextFaction = select.value;
+    const previous = sideInfo(side).faction;
+    if (nextFaction === previous) {
+      return;
+    }
+    if (hasUnits(side) && !window.confirm(`Change Army ${side} to ${nextFaction}? Current units and the selected spell will be cleared.`)) {
+      select.value = previous;
+      return;
+    }
+    sideInfo(side).faction = nextFaction;
+    saveSetup();
+    try {
+      await loadCatalog(side, false);
+      await validate(side);
+    } catch (error) {
+      document.getElementById("builder-error").textContent = errorText(error);
+    }
+  });
+  document.querySelectorAll(`input[name="mode-${side}"]`).forEach((input) => {
+    input.addEventListener("change", () => {
+      if (!input.checked) {
+        return;
+      }
+      sideInfo(side).mode = input.value;
+      saveSetup();
+    });
   });
   document.getElementById(`spell-${side}`).addEventListener("change", () => validate(side));
-  document.getElementById(`strategy-${side}`).addEventListener("change", saveArmies);
-  document.getElementById(`permit-${side}`).addEventListener("change", updateButtons);
-  const generate = document.getElementById(`generate-${side}`);
-  if (generate) {
-    generate.addEventListener("click", () => generateArmy(side));
-  }
+  document.getElementById(`strategy-${side}`).addEventListener("input", () => saveArmy(side));
+  document.getElementById(`permit-${side}`).addEventListener("change", () => {
+    sideInfo(side).allowEnemyInfo = document.getElementById(`permit-${side}`).checked;
+    saveSetup();
+    updateButtons();
+  });
+  document.getElementById(`generate-${side}`).addEventListener("click", () => generateArmy(side));
   document.getElementById(`optimize-${side}`).addEventListener("click", () => optimizeArmy(side));
 }
 
@@ -337,8 +589,7 @@ async function generateArmy(side) {
   if (hasUnits(side) && !window.confirm(`Replace the current Army ${side} with an AI-generated army?`)) {
     return;
   }
-  const button = document.getElementById(`generate-${side}`);
-  button.disabled = true;
+  setGenerating(side, true);
   const status = document.getElementById(`status-${side}`);
   status.className = "";
   status.textContent = "The agent is building the army. This can take several minutes.";
@@ -361,13 +612,15 @@ async function generateArmy(side) {
     status.className = "error";
     status.textContent = errorText(error);
   } finally {
-    button.disabled = false;
+    setGenerating(side, false);
+    updateButtons();
   }
 }
 
 async function optimizeArmy(side) {
   const button = document.getElementById(`optimize-${side}`);
   button.disabled = true;
+  button.classList.add("is-busy");
   const status = document.getElementById(`status-${side}`);
   status.className = "";
   status.textContent = "The agent is comparing candidates. This can take several minutes.";
@@ -388,6 +641,7 @@ async function optimizeArmy(side) {
     status.className = "error";
     status.textContent = errorText(error);
   } finally {
+    button.classList.remove("is-busy");
     updateButtons();
   }
 }
@@ -395,9 +649,20 @@ async function optimizeArmy(side) {
 document.getElementById("start-battle").addEventListener("click", async () => {
   const button = document.getElementById("start-battle");
   const errorBox = document.getElementById("builder-error");
+  const status = document.getElementById("builder-status");
   button.disabled = true;
-  errorBox.textContent = "Simulating the battle.";
+  button.classList.add("is-busy");
+  errorBox.textContent = "";
+  status.classList.add("is-loading");
+  status.textContent = "Simulating the battle.";
   try {
+    const budget = readBudget();
+    if (budget === null) {
+      errorBox.textContent = "The points budget must be a whole number from 1 to 1000000.";
+      return;
+    }
+    setup.budget = budget;
+    saveSetup();
     await validate("A");
     await validate("B");
     if (!validation.A.valid || !validation.B.valid) {
@@ -412,29 +677,84 @@ document.getElementById("start-battle").addEventListener("click", async () => {
       armyA: { faction: armyA.faction, units: armyA.units, spellId: armyA.spellId },
       armyB: { faction: armyB.faction, units: armyB.units, spellId: armyB.spellId },
     });
+    storageSet("wh.battleToken", `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
     sessionStorage.removeItem("wh.narration");
     storageSet("wh.battle", result);
     window.location.href = "/battle";
   } catch (error) {
     errorBox.textContent = errorText(error);
   } finally {
+    button.classList.remove("is-busy");
+    status.classList.remove("is-loading");
+    if (status.textContent === "Simulating the battle.") {
+      status.textContent = "";
+    }
     updateButtons();
   }
 });
 
 ["A", "B"].forEach(renderShell);
 
-Promise.all(["A", "B"].map(async (side) => {
-  const faction = encodeURIComponent(sideInfo(side).faction);
-  const unitData = await api(`/api/units?faction=${faction}`);
-  const spellData = await api(`/api/spells?faction=${faction}`);
-  units[side] = unitData.units;
-  spells[side] = spellData.spells;
-  fillRows(side);
-  fillSpells(side);
-  restore(side);
-  bind(side);
-  await validate(side);
-})).catch((error) => {
-  document.getElementById("builder-error").textContent = errorText(error);
+const budgetInput = document.getElementById("budget");
+budgetInput.value = String(setup.budget);
+selectOnFocus(budgetInput);
+budgetInput.addEventListener("input", () => {
+  const next = sanitizeWholeNumber(budgetInput.value);
+  if (budgetInput.value !== next) {
+    budgetInput.value = next;
+  }
+  const budget = readBudget();
+  const errorBox = document.getElementById("builder-error");
+  if (budget === null) {
+    document.getElementById("start-battle").disabled = true;
+    if (budgetInput.value !== "") {
+      errorBox.textContent = "The points budget must be a whole number from 1 to 1000000.";
+    }
+    return;
+  }
+  errorBox.textContent = "";
+  setup.budget = budget;
+  saveSetup();
+  scheduleValidate("A");
+  scheduleValidate("B");
 });
+budgetInput.addEventListener("blur", () => {
+  if (readBudget() === null) {
+    budgetInput.value = String(setup.budget);
+    document.getElementById("builder-error").textContent = "";
+    scheduleValidate("A");
+    scheduleValidate("B");
+  }
+});
+
+const builderStatus = document.getElementById("builder-status");
+builderStatus.classList.add("is-loading");
+builderStatus.textContent = "Loading factions and units.";
+
+api("/api/factions")
+  .then((data) => {
+    const factions = data.factions || [];
+    ["A", "B"].forEach((side) => fillFactionSelect(side, factions));
+    if (!factions.includes(setup.armyA.faction)) {
+      setup.armyA.faction = factions[0] || "";
+    }
+    if (!factions.includes(setup.armyB.faction)) {
+      setup.armyB.faction = factions[1] || factions[0] || "";
+    }
+    ["A", "B"].forEach(applyMode);
+    saveSetup();
+    return Promise.all(["A", "B"].map(async (side) => {
+      await loadCatalog(side, true);
+      bind(side);
+      await validate(side);
+    }));
+  })
+  .catch((error) => {
+    document.getElementById("builder-error").textContent = errorText(error);
+  })
+  .finally(() => {
+    builderStatus.classList.remove("is-loading");
+    if (builderStatus.textContent === "Loading factions and units.") {
+      builderStatus.textContent = "";
+    }
+  });
