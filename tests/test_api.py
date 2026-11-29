@@ -176,12 +176,20 @@ def test_generate_step_limit_is_an_error(client, monkeypatch):
     )
 
     def fail(**_kwargs):
-        raise AgentRunError("The agent reached the maximum of 20 steps before it could finish.", trace)
+        raise AgentRunError(
+            "The agent reached the maximum of 20 steps without producing a valid army. "
+            "Last issues: The response did not contain a JSON object. "
+            "This is an agent loop failure, not an Ollama outage.",
+            trace,
+        )
 
     monkeypatch.setattr("app.generate_army", fail)
     response = client.post("/api/army/generate", json={"faction": "High Elves", "budget": 300})
     assert response.status_code == 422
-    assert response.get_json()["terminationReason"] == "max_steps"
+    body = response.get_json()
+    assert body["terminationReason"] == "max_steps"
+    assert "not an Ollama outage" in body["error"]
+    assert "Start Ollama" not in body["error"]
 
 
 def test_optimize_requires_permission(client):

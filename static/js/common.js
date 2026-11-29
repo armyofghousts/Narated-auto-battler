@@ -41,5 +41,8 @@ function storageSet(key, value) {
 
 function errorText(error) {
   const details = (error.details || []).join(" ");
-  return [error.message, details].filter(Boolean).join(" ");
+  const reason = error.payload && error.payload.terminationReason
+    ? ` [termination: ${error.payload.terminationReason}]`
+    : "";
+  return [`${error.message || "The request failed."}${reason}`, details].filter(Boolean).join(" ");
 }

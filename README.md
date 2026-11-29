@@ -70,6 +70,7 @@ Optional environment values:
 - `PORT` defaults to `5000`.
 - `OLLAMA_TIMEOUT_SECONDS` defaults to `120`. On a CPU-only machine, `300` gives the model more time.
 - `OLLAMA_RETRIES` defaults to `2`.
+- `OLLAMA_NUM_CTX` defaults to `16384` and is passed to Ollama as `num_ctx`.
 - `OLLAMA_NUM_PREDICT` limits how many tokens the model may write. Leave it unset unless replies are too long.
 
 `.env` is not committed. The defaults in `.env.example` are:
@@ -77,6 +78,7 @@ Optional environment values:
 ```env
 OLLAMA_HOST=http://localhost:11434
 OLLAMA_MODEL=qwen3:4b
+OLLAMA_NUM_CTX=16384
 AGENT_MAX_STEPS=20
 MAX_OPTIMIZATION_SIMULATIONS=5
 MAX_BATTLE_ROUNDS=500

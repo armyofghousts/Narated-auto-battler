@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -37,6 +38,13 @@ class ToolCall:
 class ModelResponse:
     content: str = ""
     tool_calls: list[ToolCall] = field(default_factory=list)
+    # Diagnostic fields only. Agent control flow ignores these.
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    duration_ms: float | None = None
+    done_reason: str | None = None
+    raw_message: dict | None = None
+    context_limit: int | None = None
 
 
 class OllamaClient:
@@ -48,12 +56,16 @@ class OllamaClient:
         self.retries = _env_int("OLLAMA_RETRIES", 2)
 
     def chat(self, messages: list[dict], tools: list[dict] | None = None, *, force_json: bool = False) -> ModelResponse:
+        settings = get_settings()
         payload: dict = {
             "model": self.model,
             "messages": messages,
             "stream": False,
             "think": False,
-            "options": {"temperature": 0.1 if not force_json else 0.2},
+            "options": {
+                "temperature": 0.1 if not force_json else 0.2,
+                "num_ctx": settings.ollama_num_ctx,
+            },
         }
         predict = os.getenv("OLLAMA_NUM_PREDICT", "").strip()
         if predict:
@@ -86,6 +98,7 @@ class OllamaClient:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        started = time.perf_counter()
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = json.loads(response.read().decode("utf-8"))
@@ -103,8 +116,25 @@ class OllamaClient:
             if isinstance(reason, TimeoutError):
                 raise TimeoutError("The Ollama request timed out.") from exc
             raise
+        duration_ms = round((time.perf_counter() - started) * 1000, 1)
         message = body.get("message") or {}
-        return ModelResponse(content=message.get("content") or "", tool_calls=_parse_tool_calls(message))
+        options = payload.get("options") if isinstance(payload.get("options"), dict) else {}
+        context_limit = options.get("num_ctx")
+        if context_limit is None:
+            context_limit = _loaded_context_length(self.host, self.model)
+        prompt_tokens = body.get("prompt_eval_count")
+        completion_tokens = body.get("eval_count")
+        done_reason = body.get("done_reason")
+        return ModelResponse(
+            content=message.get("content") or "",
+            tool_calls=_parse_tool_calls(message),
+            prompt_tokens=int(prompt_tokens) if prompt_tokens is not None else None,
+            completion_tokens=int(completion_tokens) if completion_tokens is not None else None,
+            duration_ms=duration_ms,
+            done_reason=str(done_reason) if done_reason is not None else None,
+            raw_message=message if isinstance(message, dict) else None,
+            context_limit=int(context_limit) if context_limit is not None else None,
+        )
 
 
 def _parse_tool_calls(message: dict) -> list[ToolCall]:
@@ -117,3 +147,22 @@ def _parse_tool_calls(message: dict) -> list[ToolCall]:
             arguments = {}
         calls.append(ToolCall(name=name, arguments=arguments, call_id=str(raw.get("id") or "")))
     return calls
+
+
+def _loaded_context_length(host: str, model: str) -> int | None:
+    """Read the active runner context from /api/ps. Diagnostic only."""
+    try:
+        request = urllib.request.Request(f"{host.rstrip('/')}/api/ps", method="GET")
+        with urllib.request.urlopen(request, timeout=2) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return None
+    for entry in payload.get("models") or []:
+        if entry.get("model") == model or entry.get("name") == model:
+            value = entry.get("context_length")
+            if value is not None:
+                try:
+                    return int(value)
+                except (TypeError, ValueError):
+                    return None
+    return None

@@ -7,7 +7,14 @@ import pytest
 
 from agent.client import ModelResponse, OllamaClient, OllamaUnavailableError, ToolCall
 from agent.context import AgentContext, SimulationCandidate
-from agent.loop import AgentRunError, run_agent
+from agent.loop import (
+    AgentRunError,
+    _parse_final,
+    extract_json_dicts,
+    extract_json_object,
+    run_agent,
+    strip_thinking,
+)
 from agent.narrator import deterministic_narration, narrate
 from agent.optimizer import _rank_key, optimize_army
 from agent.prompts import BUILDER_SYSTEM
@@ -15,6 +22,15 @@ from agent.tools import execute_tool
 from agent.tracing import write_trace
 from models.agent import ArmyBuildOutput
 from tests.helpers import army, fight
+
+
+_VALID_ARMY_JSON = {
+    "faction": "The Empire",
+    "units": [{"unitId": "empire_swordsmen", "quantity": 10}],
+    "spellId": None,
+    "totalPoints": 100,
+    "strategy": "A line of Swordsmen.",
+}
 
 
 class ScriptedClient:
@@ -463,3 +479,165 @@ def test_narrator_falls_back_when_ollama_is_down():
     narration = narrate(result, client)
     assert narration.source == "deterministic"
     assert "draw" in narration.summary.lower()
+
+
+def test_strip_thinking_handles_orphan_closing_tag():
+    text = (
+        'Reasoning with an example {"units": []} inside.\n'
+        "</think>\n"
+        + json.dumps(_VALID_ARMY_JSON)
+    )
+    cleaned = strip_thinking(text)
+    assert "</think>" not in cleaned
+    assert "Reasoning" not in cleaned
+    assert extract_json_object(text)["faction"] == "The Empire"
+
+
+def test_strip_thinking_handles_complete_blocks():
+    text = f"<think>ignore {{\"units\": []}}</think>\n{json.dumps(_VALID_ARMY_JSON)}"
+    assert extract_json_object(text) == _VALID_ARMY_JSON
+
+
+def test_strip_thinking_handles_unclosed_opening_tag():
+    text = '<think>still thinking about {"faction": "wrong"}'
+    assert strip_thinking(text) == ""
+    assert extract_json_object(text) is None
+
+
+def test_parse_prefers_final_json_over_earlier_examples():
+    text = (
+        "Example only: "
+        '{"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 1}], '
+        '"spellId": null, "totalPoints": 10, "strategy": "Tiny."}\n'
+        "</think>\n"
+        + json.dumps(_VALID_ARMY_JSON)
+    )
+    parsed, errors = _parse_final(text, ArmyBuildOutput)
+    assert errors == []
+    assert parsed is not None
+    assert parsed.total_points == 100
+    assert parsed.units[0].quantity == 10
+
+
+def test_parse_rejects_malformed_json():
+    text = "</think>\n{faction: broken"
+    parsed, errors = _parse_final(text, ArmyBuildOutput)
+    assert parsed is None
+    assert errors
+    assert "JSON" in errors[0]
+
+
+def test_parse_multiple_json_objects_uses_schema_valid_final():
+    example = {"name": "get_units", "arguments": {"faction": "The Empire"}}
+    text = json.dumps(example) + "\n" + json.dumps(_VALID_ARMY_JSON)
+    parsed, errors = _parse_final(text, ArmyBuildOutput)
+    assert errors == []
+    assert parsed.faction == "The Empire"
+    assert len(extract_json_dicts(text)) >= 2
+
+
+def test_native_tool_calls_still_run():
+    client = ScriptedClient(
+        [
+            ModelResponse(
+                content="<think>I should inspect units</think>",
+                tool_calls=[ToolCall(name="get_units", arguments={"faction": "The Empire"})],
+            ),
+            _final_empire(),
+        ]
+    )
+    output, trace = _run_builder(client)
+    assert trace.steps[0].tool_calls[0]["name"] == "get_units"
+    assert trace.steps[0].tool_calls[0]["result"]["ok"] is True
+    assert client.calls[1]["messages"][2]["content"] == ""
+    assert client.calls[1]["messages"][2]["tool_calls"]
+    assert output.total_points == 100
+
+
+def test_history_does_not_grow_with_thinking_dumps_on_retry():
+    long_think = (
+        "Okay " * 400
+        + '{"faction":"The Empire","units":[{"unitId":"x","quantity":1}],'
+        + '"spellId":null,"totalPoints":1,"strategy":"bad"}\n</think>\nnot json'
+    )
+    client = ScriptedClient(
+        [
+            ModelResponse(content=long_think),
+            ModelResponse(content=long_think),
+            _final_empire(),
+        ]
+    )
+    output, trace = _run_builder(client, max_steps=5)
+    assert output.total_points == 100
+    assert trace.termination_reason == "success"
+    third_messages = client.calls[2]["messages"]
+    assert third_messages[0]["role"] == "system"
+    assert "Faction: The Empire" in third_messages[1]["content"]
+    assert "Maximum points: 200" in third_messages[1]["content"]
+    # Prior retry pairs are replaced, so history stays short.
+    assert len(third_messages) <= 4
+    assistant_blobs = [
+        msg.get("content") or ""
+        for msg in third_messages
+        if msg.get("role") == "assistant"
+    ]
+    assert all("Okay " not in blob for blob in assistant_blobs)
+    assert all("</think>" not in blob for blob in assistant_blobs)
+
+
+def test_orphan_think_final_json_terminates_successfully():
+    content = (
+        "Planning an army with example "
+        '{"faction":"The Empire","units":[{"unitId":"empire_swordsmen","quantity":1}],'
+        '"spellId":null,"totalPoints":10,"strategy":"Example only."}\n'
+        "</think>\n"
+        + json.dumps(_VALID_ARMY_JSON)
+    )
+    client = ScriptedClient([ModelResponse(content=content)])
+    output, trace = _run_builder(client, max_steps=3)
+    assert trace.termination_reason == "success"
+    assert output.total_points == 100
+    assert len(trace.steps) == 1
+
+
+def test_invalid_army_is_rejected_then_corrected():
+    bad = {
+        "faction": "High Elves",
+        "units": [{"unitId": "empire_swordsmen", "quantity": 10}],
+        "spellId": None,
+        "totalPoints": 100,
+        "strategy": "Wrong faction.",
+    }
+    client = ScriptedClient(
+        [
+            ModelResponse(content="</think>\n" + json.dumps(bad)),
+            _final_empire(),
+        ]
+    )
+    output, trace = _run_builder(client)
+    assert any("faction" in error.lower() for error in trace.steps[0].validation_errors)
+    assert output.faction == "The Empire"
+    assert trace.termination_reason == "success"
+
+
+def test_max_steps_error_is_not_an_ollama_outage_message():
+    client = ScriptedClient(
+        [ModelResponse(content="not json at all")] * 3
+    )
+    with pytest.raises(AgentRunError) as caught:
+        _run_builder(client, max_steps=3)
+    message = str(caught.value)
+    assert caught.value.trace.termination_reason == "max_steps"
+    assert "not an Ollama outage" in message
+    assert "Start Ollama" not in message
+
+
+def test_ollama_num_ctx_default_and_override(monkeypatch):
+    monkeypatch.delenv("OLLAMA_NUM_CTX", raising=False)
+    from config import get_settings
+
+    # Force reload of dotenv already loaded; override via env for this process.
+    monkeypatch.setenv("OLLAMA_NUM_CTX", "8192")
+    assert get_settings().ollama_num_ctx == 8192
+    monkeypatch.setenv("OLLAMA_NUM_CTX", "16384")
+    assert get_settings().ollama_num_ctx == 16384
