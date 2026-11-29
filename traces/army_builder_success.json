@@ -313,162 +313,9 @@
     },
     {
       "step": 5,
-      "toolCalls": [
-        {
-          "name": "validate_army",
-          "arguments": {
-            "faction": "The Empire",
-            "spellId": "glittering_robe",
-            "units": [
-              {
-                "quantity": 2,
-                "unitId": "empire_swordsmen"
-              },
-              {
-                "quantity": 2,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ]
-          },
-          "result": {
-            "ok": true,
-            "valid": true,
-            "errors": [],
-            "totalPoints": 140,
-            "maximumBudget": 200,
-            "remainingPoints": 60,
-            "budgetExceeded": false
-          }
-        }
-      ],
-      "validationErrors": [],
-      "assistantMessage": null
-    },
-    {
-      "step": 6,
-      "toolCalls": [],
-      "validationErrors": [
-        "The army costs 140 points, under 95% of the 200 point budget. Spend at least 190 and at most 200. Budget correction 1 of 3. Keep the user's required and forbidden units. Check the revised cost with calculate_army_cost or validate_army."
-      ],
-      "assistantMessage": "{\"faction\": \"The Empire\", \"units\": [{\"unitId\": \"empire_swordsmen\", \"quantity\": 2}, {\"unitId\": \"empire_spearmen\", \"quantity\": 2}, {\"unitId\": \"empire_battle_wizard\", \"quantity\": 1}], \"spellId\": \"glittering_robe\", \"totalPoints\": 140, \"strategy\": \"This army focuses on a balanced front line with Swordsmen and Spearmen, utilizing their strengths against cavalry and monsters. The Battle Wizard provides the Glittering Robe spell, granting armored traits to the infantry, enhancing their survivability and effectiveness in combat.\"}"
-    },
-    {
-      "step": 7,
-      "toolCalls": [
-        {
-          "name": "calculate_army_cost",
-          "arguments": {
-            "faction": "The Empire",
-            "spellId": "glittering_robe",
-            "units": [
-              {
-                "quantity": 3,
-                "unitId": "empire_swordsmen"
-              },
-              {
-                "quantity": 3,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ]
-          },
-          "result": {
-            "totalPoints": 160,
-            "maximumBudget": 200,
-            "remainingPoints": 40,
-            "budgetExceeded": false,
-            "errors": [],
-            "ok": true
-          }
-        }
-      ],
-      "validationErrors": [],
-      "assistantMessage": null
-    },
-    {
-      "step": 8,
-      "toolCalls": [
-        {
-          "name": "calculate_army_cost",
-          "arguments": {
-            "units": [
-              {
-                "quantity": 4,
-                "unitId": "empire_swordsmen"
-              },
-              {
-                "quantity": 4,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ],
-            "faction": "The Empire",
-            "spellId": "glittering_robe"
-          },
-          "result": {
-            "totalPoints": 180,
-            "maximumBudget": 200,
-            "remainingPoints": 20,
-            "budgetExceeded": false,
-            "errors": [],
-            "ok": true
-          }
-        }
-      ],
-      "validationErrors": [],
-      "assistantMessage": null
-    },
-    {
-      "step": 9,
-      "toolCalls": [
-        {
-          "name": "calculate_army_cost",
-          "arguments": {
-            "units": [
-              {
-                "quantity": 5,
-                "unitId": "empire_swordsmen"
-              },
-              {
-                "quantity": 5,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ],
-            "faction": "The Empire",
-            "spellId": "glittering_robe"
-          },
-          "result": {
-            "totalPoints": 200,
-            "maximumBudget": 200,
-            "remainingPoints": 0,
-            "budgetExceeded": false,
-            "errors": [],
-            "ok": true
-          }
-        }
-      ],
-      "validationErrors": [],
-      "assistantMessage": null
-    },
-    {
-      "step": 10,
       "toolCalls": [],
       "validationErrors": [],
-      "assistantMessage": "{\"faction\": \"The Empire\", \"units\": [{\"unitId\": \"empire_swordsmen\", \"quantity\": 5}, {\"unitId\": \"empire_spearmen\", \"quantity\": 5}, {\"unitId\": \"empire_battle_wizard\", \"quantity\": 1}], \"spellId\": \"glittering_robe\", \"totalPoints\": 200, \"strategy\": \"This army maximizes the use of Swordsmen and Spearmen to exploit their effectiveness against cavalry and monsters. The Battle Wizard provides the Glittering Robe spell, granting armored traits to the infantry, enhancing their survivability and combat effectiveness while fully utilizing the 200-point budget.\"}"
+      "assistantMessage": "{\"faction\": \"The Empire\", \"units\": [{\"unitId\": \"empire_swordsmen\", \"quantity\": 8}, {\"unitId\": \"empire_spearmen\", \"quantity\": 2}, {\"unitId\": \"empire_battle_wizard\", \"quantity\": 1}], \"spellId\": \"glittering_robe\", \"totalPoints\": 200, \"strategy\": \"8 Swordsmen, 2 Spearmen and 1 Battle Wizard. Cost 200 of 200 points. The mage uses Glittering Robe. This army focuses on a balanced front line with Swordsmen and Spearmen, utilizing their strengths against cavalry and monsters. The Battle Wizard provides the Glittering Robe spell, granting armored traits to the infantry, enhancing their survivability and effectiveness in combat.\"}"
     }
   ],
   "finalOutput": {
@@ -476,11 +323,11 @@
     "units": [
       {
         "unitId": "empire_swordsmen",
-        "quantity": 5
+        "quantity": 8
       },
       {
         "unitId": "empire_spearmen",
-        "quantity": 5
+        "quantity": 2
       },
       {
         "unitId": "empire_battle_wizard",
@@ -489,11 +336,9 @@
     ],
     "spellId": "glittering_robe",
     "totalPoints": 200,
-    "strategy": "This army maximizes the use of Swordsmen and Spearmen to exploit their effectiveness against cavalry and monsters. The Battle Wizard provides the Glittering Robe spell, granting armored traits to the infantry, enhancing their survivability and combat effectiveness while fully utilizing the 200-point budget."
+    "strategy": "8 Swordsmen, 2 Spearmen and 1 Battle Wizard. Cost 200 of 200 points. The mage uses Glittering Robe. This army focuses on a balanced front line with Swordsmen and Spearmen, utilizing their strengths against cavalry and monsters. The Battle Wizard provides the Glittering Robe spell, granting armored traits to the infantry, enhancing their survivability and effectiveness in combat."
   },
   "terminationReason": "success",
   "simulationCount": 0,
-  "validationErrors": [
-    "The army costs 140 points, under 95% of the 200 point budget. Spend at least 190 and at most 200. Budget correction 1 of 3. Keep the user's required and forbidden units. Check the revised cost with calculate_army_cost or validate_army."
-  ]
+  "validationErrors": []
 }

@@ -1,6 +1,6 @@
 # Warhammer Army Builder & Battle Simulator
 
-A simple Flask warhammer fantasy army builder and battle simulator.
+A simple Flask Warhammer Fantasy army builder and battle simulator.
 
 Build two armies by hand or with a local AI agent, then watch a deterministic battle. The same two armies always produce the same result. Armies, units, and spells are stored as local JSON. There is no database.
 
@@ -15,6 +15,21 @@ This is an educational project. It is not affiliated with Games Workshop, and it
 - Deterministic group combat with lines, traits, and spells
 - Round playback with pause, resume, next round, and skip
 - All game data stays in local JSON — no database
+
+## AI Agent
+
+The application uses a local LLM with an explicit agent loop, structured outputs, and six tools:
+
+- `get_units` – retrieves available faction units.
+- `get_spells` – retrieves available faction spells.
+- `get_combat_modifiers` – retrieves combat rules and modifiers.
+- `calculate_army_cost` – calculates the total army cost.
+- `validate_army` – validates army composition.
+- `simulate_battle` – runs a deterministic battle simulation.
+
+The AI chooses the army composition and strategy, while Python handles exact budget calculations and validation. Army generation aims to use 95–100% of the available budget.
+
+Army optimization uses up to three battle simulations and returns the best evaluated army.
 
 ## Requirements
 
@@ -94,6 +109,15 @@ python -m pytest
 
 These tests do not call Ollama.
 
+## Execution Traces
+
+Two successful agent execution traces are included in the repository:
+
+- Army Builder: `traces/army_builder_success.json`
+- Army Optimizer: `traces/army_optimizer_success.json`
+
+The traces demonstrate successful agent execution using local Ollama with `qwen3:8b`, including tool calls and structured outputs.
+
 ## Environment Variables
 
 Ollama does not require an API key. The AI features use a model that is already installed locally.
@@ -102,7 +126,7 @@ The following optional environment variables can be used:
 
 - `PORT` – Web server port. Default `5000`.
 - `OLLAMA_HOST` – Ollama address. Default `http://localhost:11434`.
-- `OLLAMA_MODEL` – Local model name. `.env.example` uses `qwen3:8b`.
+- `OLLAMA_MODEL` – Local model name. Default `qwen3:4b`. `.env.example` sets `qwen3:8b`.
 - `OLLAMA_NUM_CTX` – Context length passed to Ollama. Default `16384`.
 - `OLLAMA_TIMEOUT_SECONDS` – Request timeout. Default `120`.
 - `OLLAMA_RETRIES` – Extra attempts after a failed model request. Default `2`.

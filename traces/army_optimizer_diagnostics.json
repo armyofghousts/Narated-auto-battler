@@ -3,7 +3,7 @@
   "model": "qwen3:8b",
   "contextLimit": 16384,
   "terminationReason": "success",
-  "elapsedSeconds": 63.397,
+  "elapsedSeconds": 18.943,
   "notes": [
     "Live diagnostics enabled. Agent chooses every tool call.",
     "Configured Ollama num_ctx=16384."
@@ -11,16 +11,102 @@
   "steps": [
     {
       "step": 1,
-      "llmDurationMs": 2927.0,
-      "promptTokens": 1301,
-      "completionTokens": 21,
-      "estimatedMessageTokens": 680,
+      "llmDurationMs": 2718.6,
+      "promptTokens": 1278,
+      "completionTokens": 19,
+      "estimatedMessageTokens": 669,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 1423,
+      "estimatedTotalInputTokens": 1412,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_wuhb469q\", \"function\": {\"index\": 0, \"name\": \"get_units\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_8byqbvg2\", \"function\": {\"index\": 0, \"name\": \"get_combat_modifiers\", \"arguments\": {}}}]}",
+      "parsedToolCalls": [
+        {
+          "name": "get_combat_modifiers",
+          "arguments": {}
+        }
+      ],
+      "toolResults": [
+        {
+          "name": "get_combat_modifiers",
+          "result": {
+            "ok": true,
+            "combatModifiers": {
+              "minimumBaseDamage": 1,
+              "values": {
+                "swordInfantryVersusCavalryOrMonster": 0.75,
+                "spearInfantryVersusCavalryOrMonster": 1.5,
+                "monsterDamageMultiplier": 1,
+                "shieldedIncomingRangedInfantry": 0.5,
+                "armoredIncomingNormal": 0.5,
+                "fanaticismDamage": 1.25,
+                "regenerationPerGroup": 50,
+                "cavalryFlankShare": 0.5
+              },
+              "damageFormula": "Damage = max(1, Attack - Effective Defense) x Attacker Count x Target Share x Damage Modifiers. Units with zero attack deal no normal damage. The minimum of 1 is applied before percentage modifiers. Final damage may be below 1. Direct magical damage does not use this formula.",
+              "targeting": {
+                "distribution": "Target share = target group current health / total current health of the eligible groups. Attacks are not distributed by model count.",
+                "lines": {
+                  "1": "Infantry, cavalry, and monsters.",
+                  "2": "Ranged infantry.",
+                  "3": "Artillery and mages."
+                },
+                "melee": "Normal infantry and ground monsters attack the enemy front line, and only while they themselves occupy the friendly front line.",
+                "rangedInfantry": "Ranged infantry attack the enemy front line from any friendly line, including after they advance into the front line.",
+                "lothernSeaGuard": "In line 2 or 3, Lothern Sea Guard attack as ranged infantry. In line 1 they attack as spear infantry. They never attack twice. Only the active role's offensive modifiers apply.",
+                "cavalry": "Cavalry attack the enemy front line. Flanking activates when 2 x friendly cavalry count > enemy frontline count. Flanking splits attacks 50/50 between enemy lines 1 and 2. If line 2 is empty, 100% goes to line 1.",
+                "artillery": "Artillery attacks enemy lines 1 and 2 combined, split by group health. Artillery cannot target line 3.",
+                "flying": "Flying units attack enemy lines 2 and 3, split by group health. If both rear lines are empty, they attack line 1. They do not need the cavalry flanking condition.",
+                "advancement": "When line 1 is empty, later lines move forward until line 1 is occupied or the army is destroyed. Normalize before the first round and after each round. Units keep their abilities when they advance."
+              },
+              "traits": {
+                "sword_infantry": "Deals 75% damage against cavalry and monsters.",
+                "spear_infantry": "Deals 150% damage against cavalry and monsters.",
+                "monster": "Uses a 1.0 damage multiplier and gains no extra bonus against sword infantry.",
+                "shielded": "Incoming ranged infantry damage is multiplied by 0.5. Artillery, melee, and magical damage are not reduced.",
+                "armored": "Incoming normal damage is multiplied by 0.5.",
+                "armor_piercing": "Ignores the armored damage reduction. It does not ignore base defense or shields.",
+                "fanaticism": "Damage is multiplied by 1.25 when another living unit type shares the same friendly line. Another group of the same unit type does not count.",
+                "cavalry": "May flank. See the cavalry targeting rule.",
+                "artillery": "Uses artillery targeting.",
+                "ranged_infantry": "Can attack the enemy front line from a rear line.",
+                "flying": "Uses flying targeting.",
+                "regeneration": "After casualties and Phoenix rebirth, each surviving group restores 50 health, capped at surviving count x health per unit. Destroyed groups do not regenerate.",
+                "flame_rebirth": "Each Flamespyre Phoenix revives once at full health. Excess damage carries over. A consumed rebirth cannot be restored by healing. The two internal subgroups are shown as one group.",
+                "mage": "Enables the selected spell and deals no normal attack damage."
+              },
+              "stacking": "Multiply applicable modifiers. Identical traits do not stack. Direct magical damage ignores armor, shields, damage reduction, and offensive bonuses.",
+              "resolutionNotes": [
+                "Phoenix damage is applied to phoenixes that still have rebirth first. Slain phoenixes return at full health in the consumed-rebirth pool, and excess damage continues.",
+                "Summoned Chaos Warhounds use a separate health pool and absorb damage before purchased Warhounds. Victory value counts only purchased survivors.",
+                "Foot of Gork ties break by lowest line number, then ascending unit id.",
+                "Final damage packets are stored at 8 decimal places so casualty thresholds stay stable. Displayed values and unit counts are the only rounded results.",
+                "A round in which neither army can deal damage or change the battle state ends immediately as a draw."
+              ]
+            }
+          }
+        }
+      ],
+      "repeatedToolCalls": [],
+      "armyValidationErrors": [],
+      "finalResponseParsingErrors": [],
+      "terminationCondition": "tool_calls",
+      "doneReason": "stop",
+      "messageCount": 2
+    },
+    {
+      "step": 2,
+      "llmDurationMs": 2711.9,
+      "promptTokens": 2343,
+      "completionTokens": 21,
+      "estimatedMessageTokens": 1835,
+      "estimatedToolsTokens": 743,
+      "estimatedTotalInputTokens": 2578,
+      "contextLimit": 16384,
+      "contextTruncationSuspected": false,
+      "truncationNotes": [],
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_38ks4kvs\", \"function\": {\"index\": 0, \"name\": \"get_units\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
       "parsedToolCalls": [
         {
           "name": "get_units",
@@ -172,20 +258,20 @@
       "finalResponseParsingErrors": [],
       "terminationCondition": "tool_calls",
       "doneReason": "stop",
-      "messageCount": 2
+      "messageCount": 4
     },
     {
-      "step": 2,
-      "llmDurationMs": 2651.2,
-      "promptTokens": 2014,
+      "step": 3,
+      "llmDurationMs": 2631.5,
+      "promptTokens": 3056,
       "completionTokens": 21,
-      "estimatedMessageTokens": 1203,
+      "estimatedMessageTokens": 2358,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 1946,
+      "estimatedTotalInputTokens": 3101,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_khzl6s7q\", \"function\": {\"index\": 0, \"name\": \"get_spells\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_lznu30vz\", \"function\": {\"index\": 0, \"name\": \"get_spells\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
       "parsedToolCalls": [
         {
           "name": "get_spells",
@@ -244,126 +330,40 @@
       "finalResponseParsingErrors": [],
       "terminationCondition": "tool_calls",
       "doneReason": "stop",
-      "messageCount": 4
-    },
-    {
-      "step": 3,
-      "llmDurationMs": 2475.4,
-      "promptTokens": 2312,
-      "completionTokens": 19,
-      "estimatedMessageTokens": 1523,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 2266,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_64ej1b57\", \"function\": {\"index\": 0, \"name\": \"get_combat_modifiers\", \"arguments\": {}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "get_combat_modifiers",
-          "arguments": {}
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "get_combat_modifiers",
-          "result": {
-            "ok": true,
-            "combatModifiers": {
-              "minimumBaseDamage": 1,
-              "values": {
-                "swordInfantryVersusCavalryOrMonster": 0.75,
-                "spearInfantryVersusCavalryOrMonster": 1.5,
-                "monsterDamageMultiplier": 1,
-                "shieldedIncomingRangedInfantry": 0.5,
-                "armoredIncomingNormal": 0.5,
-                "fanaticismDamage": 1.25,
-                "regenerationPerGroup": 50,
-                "cavalryFlankShare": 0.5
-              },
-              "damageFormula": "Damage = max(1, Attack - Effective Defense) x Attacker Count x Target Share x Damage Modifiers. Units with zero attack deal no normal damage. The minimum of 1 is applied before percentage modifiers. Final damage may be below 1. Direct magical damage does not use this formula.",
-              "targeting": {
-                "distribution": "Target share = target group current health / total current health of the eligible groups. Attacks are not distributed by model count.",
-                "lines": {
-                  "1": "Infantry, cavalry, and monsters.",
-                  "2": "Ranged infantry.",
-                  "3": "Artillery and mages."
-                },
-                "melee": "Normal infantry and ground monsters attack the enemy front line, and only while they themselves occupy the friendly front line.",
-                "rangedInfantry": "Ranged infantry attack the enemy front line from any friendly line, including after they advance into the front line.",
-                "lothernSeaGuard": "In line 2 or 3, Lothern Sea Guard attack as ranged infantry. In line 1 they attack as spear infantry. They never attack twice. Only the active role's offensive modifiers apply.",
-                "cavalry": "Cavalry attack the enemy front line. Flanking activates when 2 x friendly cavalry count > enemy frontline count. Flanking splits attacks 50/50 between enemy lines 1 and 2. If line 2 is empty, 100% goes to line 1.",
-                "artillery": "Artillery attacks enemy lines 1 and 2 combined, split by group health. Artillery cannot target line 3.",
-                "flying": "Flying units attack enemy lines 2 and 3, split by group health. If both rear lines are empty, they attack line 1. They do not need the cavalry flanking condition.",
-                "advancement": "When line 1 is empty, later lines move forward until line 1 is occupied or the army is destroyed. Normalize before the first round and after each round. Units keep their abilities when they advance."
-              },
-              "traits": {
-                "sword_infantry": "Deals 75% damage against cavalry and monsters.",
-                "spear_infantry": "Deals 150% damage against cavalry and monsters.",
-                "monster": "Uses a 1.0 damage multiplier and gains no extra bonus against sword infantry.",
-                "shielded": "Incoming ranged infantry damage is multiplied by 0.5. Artillery, melee, and magical damage are not reduced.",
-                "armored": "Incoming normal damage is multiplied by 0.5.",
-                "armor_piercing": "Ignores the armored damage reduction. It does not ignore base defense or shields.",
-                "fanaticism": "Damage is multiplied by 1.25 when another living unit type shares the same friendly line. Another group of the same unit type does not count.",
-                "cavalry": "May flank. See the cavalry targeting rule.",
-                "artillery": "Uses artillery targeting.",
-                "ranged_infantry": "Can attack the enemy front line from a rear line.",
-                "flying": "Uses flying targeting.",
-                "regeneration": "After casualties and Phoenix rebirth, each surviving group restores 50 health, capped at surviving count x health per unit. Destroyed groups do not regenerate.",
-                "flame_rebirth": "Each Flamespyre Phoenix revives once at full health. Excess damage carries over. A consumed rebirth cannot be restored by healing. The two internal subgroups are shown as one group.",
-                "mage": "Enables the selected spell and deals no normal attack damage."
-              },
-              "stacking": "Multiply applicable modifiers. Identical traits do not stack. Direct magical damage ignores armor, shields, damage reduction, and offensive bonuses.",
-              "resolutionNotes": [
-                "Phoenix damage is applied to phoenixes that still have rebirth first. Slain phoenixes return at full health in the consumed-rebirth pool, and excess damage continues.",
-                "Summoned Chaos Warhounds use a separate health pool and absorb damage before purchased Warhounds. Victory value counts only purchased survivors.",
-                "Foot of Gork ties break by lowest line number, then ascending unit id.",
-                "Final damage packets are stored at 8 decimal places so casualty thresholds stay stable. Displayed values and unit counts are the only rounded results.",
-                "A round in which neither army can deal damage or change the battle state ends immediately as a draw."
-              ]
-            }
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
       "messageCount": 6
     },
     {
       "step": 4,
-      "llmDurationMs": 3423.0,
-      "promptTokens": 3377,
+      "llmDurationMs": 3271.0,
+      "promptTokens": 3354,
       "completionTokens": 91,
-      "estimatedMessageTokens": 2689,
+      "estimatedMessageTokens": 2678,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 3432,
+      "estimatedTotalInputTokens": 3421,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_ak8fwki7\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"spellId\": \"glittering_robe\", \"faction\": \"The Empire\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}}}]}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_qo7dkwzk\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"faction\": \"The Empire\", \"units\": [{\"quantity\": 8, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 2, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}], \"spellId\": \"glittering_robe\"}}}]}",
       "parsedToolCalls": [
         {
           "name": "calculate_army_cost",
           "arguments": {
-            "spellId": "glittering_robe",
             "faction": "The Empire",
             "units": [
               {
-                "quantity": 5,
+                "quantity": 8,
                 "unitId": "empire_swordsmen"
               },
               {
-                "quantity": 5,
+                "quantity": 2,
                 "unitId": "empire_spearmen"
               },
               {
                 "quantity": 1,
                 "unitId": "empire_battle_wizard"
               }
-            ]
+            ],
+            "spellId": "glittering_robe"
           }
         }
       ],
@@ -389,16 +389,16 @@
     },
     {
       "step": 5,
-      "llmDurationMs": 3417.4,
-      "promptTokens": 3507,
-      "completionTokens": 111,
-      "estimatedMessageTokens": 2825,
+      "llmDurationMs": 3706.9,
+      "promptTokens": 3484,
+      "completionTokens": 137,
+      "estimatedMessageTokens": 2814,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 3568,
+      "estimatedTotalInputTokens": 3557,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_ye0ouf7c\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_j3rmybne\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 8, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 2, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
       "parsedToolCalls": [
         {
           "name": "simulate_battle",
@@ -408,11 +408,11 @@
               "spellId": "glittering_robe",
               "units": [
                 {
-                  "quantity": 5,
+                  "quantity": 8,
                   "unitId": "empire_swordsmen"
                 },
                 {
-                  "quantity": 5,
+                  "quantity": 2,
                   "unitId": "empire_spearmen"
                 },
                 {
@@ -443,7 +443,7 @@
               "winner": "Army A",
               "status": "victory",
               "victoryClassification": "Decisive Victory",
-              "rounds": 8,
+              "rounds": 7,
               "terminationReason": "army_b_destroyed",
               "armyA": {
                 "faction": "The Empire",
@@ -455,15 +455,15 @@
                   {
                     "unitId": "empire_spearmen",
                     "name": "Spearmen",
-                    "initialCount": 5,
-                    "survivingCount": 5,
+                    "initialCount": 2,
+                    "survivingCount": 2,
                     "casualties": 0
                   },
                   {
                     "unitId": "empire_swordsmen",
                     "name": "Swordsmen",
-                    "initialCount": 5,
-                    "survivingCount": 5,
+                    "initialCount": 8,
+                    "survivingCount": 8,
                     "casualties": 0
                   },
                   {
@@ -498,12 +498,12 @@
                   "message": "Army A activates Glittering Robe."
                 },
                 {
-                  "round": 8,
+                  "round": 7,
                   "type": "unit_group_destroyed",
                   "message": "The Goblins group was destroyed."
                 },
                 {
-                  "round": 8,
+                  "round": 7,
                   "type": "battle_ended",
                   "message": "The battle ends. Army A achieved a Decisive Victory."
                 }
@@ -521,895 +521,16 @@
     },
     {
       "step": 6,
-      "llmDurationMs": 3219.1,
-      "promptTokens": 4063,
-      "completionTokens": 76,
-      "estimatedMessageTokens": 3303,
+      "llmDurationMs": 3899.8,
+      "promptTokens": 4040,
+      "completionTokens": 146,
+      "estimatedMessageTokens": 3292,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 4046,
+      "estimatedTotalInputTokens": 4035,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_puk6r8ow\", \"function\": {\"index\": 0, \"name\": \"validate_army\", \"arguments\": {\"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}], \"faction\": \"The Empire\", \"spellId\": \"glittering_robe\"}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "validate_army",
-          "arguments": {
-            "units": [
-              {
-                "quantity": 5,
-                "unitId": "empire_swordsmen"
-              },
-              {
-                "quantity": 5,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ],
-            "faction": "The Empire",
-            "spellId": "glittering_robe"
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "validate_army",
-          "result": {
-            "ok": true,
-            "valid": true,
-            "errors": [],
-            "totalPoints": 200,
-            "maximumBudget": 200,
-            "remainingPoints": 0,
-            "budgetExceeded": false
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 12
-    },
-    {
-      "step": 7,
-      "llmDurationMs": 3484.7,
-      "promptTokens": 4197,
-      "completionTokens": 113,
-      "estimatedMessageTokens": 3440,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 4183,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_3u2rmbka\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "simulate_battle",
-          "arguments": {
-            "armyA": {
-              "faction": "The Empire",
-              "spellId": "glittering_robe",
-              "units": [
-                {
-                  "quantity": 5,
-                  "unitId": "empire_swordsmen"
-                },
-                {
-                  "quantity": 5,
-                  "unitId": "empire_spearmen"
-                },
-                {
-                  "quantity": 1,
-                  "unitId": "empire_battle_wizard"
-                }
-              ]
-            },
-            "armyB": {
-              "faction": "Greenskins",
-              "spellId": null,
-              "units": [
-                {
-                  "quantity": 10,
-                  "unitId": "greenskins_goblins"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "simulate_battle",
-          "result": {
-            "ok": false,
-            "error": "This Army A composition was already simulated. Change the units, quantities, or spell before simulating again."
-          }
-        }
-      ],
-      "repeatedToolCalls": [
-        "simulate_battle:{\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}"
-      ],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 14
-    },
-    {
-      "step": 8,
-      "llmDurationMs": 3075.0,
-      "promptTokens": 4353,
-      "completionTokens": 76,
-      "estimatedMessageTokens": 3608,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 4351,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_c66e2clq\", \"function\": {\"index\": 0, \"name\": \"validate_army\", \"arguments\": {\"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}], \"faction\": \"The Empire\"}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "validate_army",
-          "arguments": {
-            "spellId": "glittering_robe",
-            "units": [
-              {
-                "quantity": 5,
-                "unitId": "empire_swordsmen"
-              },
-              {
-                "quantity": 5,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ],
-            "faction": "The Empire"
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "validate_army",
-          "result": {
-            "ok": true,
-            "valid": true,
-            "errors": [],
-            "totalPoints": 200,
-            "maximumBudget": 200,
-            "remainingPoints": 0,
-            "budgetExceeded": false
-          }
-        }
-      ],
-      "repeatedToolCalls": [
-        "validate_army:{\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}"
-      ],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 16
-    },
-    {
-      "step": 9,
-      "llmDurationMs": 3467.3,
-      "promptTokens": 4487,
-      "completionTokens": 113,
-      "estimatedMessageTokens": 3745,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 4488,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_0kqp336o\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "simulate_battle",
-          "arguments": {
-            "armyA": {
-              "faction": "The Empire",
-              "spellId": "glittering_robe",
-              "units": [
-                {
-                  "quantity": 5,
-                  "unitId": "empire_swordsmen"
-                },
-                {
-                  "quantity": 5,
-                  "unitId": "empire_spearmen"
-                },
-                {
-                  "quantity": 1,
-                  "unitId": "empire_battle_wizard"
-                }
-              ]
-            },
-            "armyB": {
-              "faction": "Greenskins",
-              "spellId": null,
-              "units": [
-                {
-                  "quantity": 10,
-                  "unitId": "greenskins_goblins"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "simulate_battle",
-          "result": {
-            "ok": false,
-            "error": "This Army A composition was already simulated. Change the units, quantities, or spell before simulating again."
-          }
-        }
-      ],
-      "repeatedToolCalls": [
-        "simulate_battle:{\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}"
-      ],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 18
-    },
-    {
-      "step": 10,
-      "llmDurationMs": 3669.1,
-      "promptTokens": 4643,
-      "completionTokens": 132,
-      "estimatedMessageTokens": 3914,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 4657,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"{\\n  \\\"faction\\\": \\\"The Empire\\\",\\n  \\\"units\\\": [\\n    {\\\"unitId\\\": \\\"empire_spearmen\\\", \\\"quantity\\\": 5},\\n    {\\\"unitId\\\": \\\"empire_crossbowmen\\\", \\\"quantity\\\": 3},\\n    {\\\"unitId\\\": \\\"empire_battle_wizard\\\", \\\"quantity\\\": 1}\\n  ],\\n  \\\"spellId\\\": \\\"enchant_explosives\\\",\\n  \\\"totalPoints\\\": 200,\\n  \\\"strategy\\\": \\\"This composition uses Crossbowmen for ranged damage and Enchant Explosives to boost artillery damage, making the army more effective against Greenskins' Goblins.\\\"\\n}\"}",
-      "parsedToolCalls": [],
-      "toolResults": [],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [
-        "Complete 3 different simulations before the final answer. Completed simulations: 1. A Decisive Victory does not end the search. Change Army A using the battle result, then simulate that new composition.",
-        "totalPoints is 200, but the army costs 186."
-      ],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "invalid_final_output_retry",
-      "doneReason": "stop",
-      "messageCount": 20
-    },
-    {
-      "step": 11,
-      "llmDurationMs": 4225.1,
-      "promptTokens": 5035,
-      "completionTokens": 76,
-      "estimatedMessageTokens": 4301,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 5044,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_e95a51ja\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "calculate_army_cost",
-          "arguments": {
-            "faction": "The Empire",
-            "spellId": "enchant_explosives",
-            "units": [
-              {
-                "quantity": 5,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 3,
-                "unitId": "empire_crossbowmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ]
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "calculate_army_cost",
-          "result": {
-            "totalPoints": 186,
-            "maximumBudget": 200,
-            "remainingPoints": 14,
-            "budgetExceeded": false,
-            "errors": [],
-            "ok": true
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 22
-    },
-    {
-      "step": 12,
-      "llmDurationMs": 3108.6,
-      "promptTokens": 5165,
-      "completionTokens": 75,
-      "estimatedMessageTokens": 4438,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 5181,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_x9samjrq\", \"function\": {\"index\": 0, \"name\": \"validate_army\", \"arguments\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "validate_army",
-          "arguments": {
-            "faction": "The Empire",
-            "spellId": "enchant_explosives",
-            "units": [
-              {
-                "quantity": 5,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 3,
-                "unitId": "empire_crossbowmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ]
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "validate_army",
-          "result": {
-            "ok": true,
-            "valid": true,
-            "errors": [],
-            "totalPoints": 186,
-            "maximumBudget": 200,
-            "remainingPoints": 14,
-            "budgetExceeded": false
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 24
-    },
-    {
-      "step": 13,
-      "llmDurationMs": 3435.9,
-      "promptTokens": 5299,
-      "completionTokens": 112,
-      "estimatedMessageTokens": 4576,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 5319,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_flerz3wp\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "simulate_battle",
-          "arguments": {
-            "armyA": {
-              "faction": "The Empire",
-              "spellId": "enchant_explosives",
-              "units": [
-                {
-                  "quantity": 5,
-                  "unitId": "empire_spearmen"
-                },
-                {
-                  "quantity": 3,
-                  "unitId": "empire_crossbowmen"
-                },
-                {
-                  "quantity": 1,
-                  "unitId": "empire_battle_wizard"
-                }
-              ]
-            },
-            "armyB": {
-              "faction": "Greenskins",
-              "spellId": null,
-              "units": [
-                {
-                  "quantity": 10,
-                  "unitId": "greenskins_goblins"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "simulate_battle",
-          "result": {
-            "ok": true,
-            "simulation": {
-              "winner": "Army A",
-              "status": "victory",
-              "victoryClassification": "Decisive Victory",
-              "rounds": 12,
-              "terminationReason": "army_b_destroyed",
-              "armyA": {
-                "faction": "The Empire",
-                "initialPoints": 186,
-                "survivingOriginalPoints": 186,
-                "survivingValuePercentage": 100,
-                "enemyLossPercentage": 0,
-                "units": [
-                  {
-                    "unitId": "empire_spearmen",
-                    "name": "Spearmen",
-                    "initialCount": 5,
-                    "survivingCount": 5,
-                    "casualties": 0
-                  },
-                  {
-                    "unitId": "empire_crossbowmen",
-                    "name": "Crossbowmen",
-                    "initialCount": 3,
-                    "survivingCount": 3,
-                    "casualties": 0
-                  },
-                  {
-                    "unitId": "empire_battle_wizard",
-                    "name": "Battle Wizard",
-                    "initialCount": 1,
-                    "survivingCount": 1,
-                    "casualties": 0
-                  }
-                ]
-              },
-              "armyB": {
-                "faction": "Greenskins",
-                "initialPoints": 50,
-                "survivingOriginalPoints": 0,
-                "survivingValuePercentage": 0,
-                "enemyLossPercentage": 100,
-                "units": [
-                  {
-                    "unitId": "greenskins_goblins",
-                    "name": "Goblins",
-                    "initialCount": 10,
-                    "survivingCount": 0,
-                    "casualties": 10
-                  }
-                ]
-              },
-              "notableEvents": [
-                {
-                  "round": 1,
-                  "type": "spell_activated",
-                  "message": "Army A activates Enchant Explosives."
-                },
-                {
-                  "round": 12,
-                  "type": "unit_group_destroyed",
-                  "message": "The Goblins group was destroyed."
-                },
-                {
-                  "round": 12,
-                  "type": "battle_ended",
-                  "message": "The battle ends. Army A achieved a Decisive Victory."
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 26
-    },
-    {
-      "step": 14,
-      "llmDurationMs": 3635.0,
-      "promptTokens": 5854,
-      "completionTokens": 112,
-      "estimatedMessageTokens": 5058,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 5801,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_wgav4zk4\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "simulate_battle",
-          "arguments": {
-            "armyA": {
-              "faction": "The Empire",
-              "spellId": "enchant_explosives",
-              "units": [
-                {
-                  "quantity": 5,
-                  "unitId": "empire_spearmen"
-                },
-                {
-                  "quantity": 3,
-                  "unitId": "empire_crossbowmen"
-                },
-                {
-                  "quantity": 1,
-                  "unitId": "empire_battle_wizard"
-                }
-              ]
-            },
-            "armyB": {
-              "faction": "Greenskins",
-              "spellId": null,
-              "units": [
-                {
-                  "quantity": 10,
-                  "unitId": "greenskins_goblins"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "simulate_battle",
-          "result": {
-            "ok": false,
-            "error": "This Army A composition was already simulated. Change the units, quantities, or spell before simulating again."
-          }
-        }
-      ],
-      "repeatedToolCalls": [
-        "simulate_battle:{\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}"
-      ],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 28
-    },
-    {
-      "step": 15,
-      "llmDurationMs": 3524.6,
-      "promptTokens": 6009,
-      "completionTokens": 112,
-      "estimatedMessageTokens": 5228,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 5971,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_hur5l1oy\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "simulate_battle",
-          "arguments": {
-            "armyA": {
-              "faction": "The Empire",
-              "spellId": "enchant_explosives",
-              "units": [
-                {
-                  "quantity": 5,
-                  "unitId": "empire_spearmen"
-                },
-                {
-                  "quantity": 3,
-                  "unitId": "empire_crossbowmen"
-                },
-                {
-                  "quantity": 1,
-                  "unitId": "empire_battle_wizard"
-                }
-              ]
-            },
-            "armyB": {
-              "faction": "Greenskins",
-              "spellId": null,
-              "units": [
-                {
-                  "quantity": 10,
-                  "unitId": "greenskins_goblins"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "simulate_battle",
-          "result": {
-            "ok": false,
-            "error": "This Army A composition was already simulated. Change the units, quantities, or spell before simulating again."
-          }
-        }
-      ],
-      "repeatedToolCalls": [
-        "simulate_battle:{\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}"
-      ],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 30
-    },
-    {
-      "step": 16,
-      "llmDurationMs": 3060.4,
-      "promptTokens": 6164,
-      "completionTokens": 72,
-      "estimatedMessageTokens": 5398,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 6141,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_2virx8nh\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"faction\": \"The Empire\", \"spellId\": null, \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 4, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "calculate_army_cost",
-          "arguments": {
-            "faction": "The Empire",
-            "spellId": null,
-            "units": [
-              {
-                "quantity": 5,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 4,
-                "unitId": "empire_crossbowmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ]
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "calculate_army_cost",
-          "result": {
-            "totalPoints": 198,
-            "maximumBudget": 200,
-            "remainingPoints": 2,
-            "budgetExceeded": false,
-            "errors": [],
-            "ok": true
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 32
-    },
-    {
-      "step": 17,
-      "llmDurationMs": 3097.0,
-      "promptTokens": 6289,
-      "completionTokens": 71,
-      "estimatedMessageTokens": 5531,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 6274,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_nrk5s0cu\", \"function\": {\"index\": 0, \"name\": \"validate_army\", \"arguments\": {\"faction\": \"The Empire\", \"spellId\": null, \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 4, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "validate_army",
-          "arguments": {
-            "faction": "The Empire",
-            "spellId": null,
-            "units": [
-              {
-                "quantity": 5,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 4,
-                "unitId": "empire_crossbowmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
-              }
-            ]
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "validate_army",
-          "result": {
-            "ok": true,
-            "valid": true,
-            "errors": [],
-            "totalPoints": 198,
-            "maximumBudget": 200,
-            "remainingPoints": 2,
-            "budgetExceeded": false
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 34
-    },
-    {
-      "step": 18,
-      "llmDurationMs": 3468.6,
-      "promptTokens": 6418,
-      "completionTokens": 108,
-      "estimatedMessageTokens": 5665,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 6408,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_rdzanbv8\", \"function\": {\"index\": 0, \"name\": \"simulate_battle\", \"arguments\": {\"armyA\": {\"faction\": \"The Empire\", \"spellId\": null, \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 4, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}}}]}",
-      "parsedToolCalls": [
-        {
-          "name": "simulate_battle",
-          "arguments": {
-            "armyA": {
-              "faction": "The Empire",
-              "spellId": null,
-              "units": [
-                {
-                  "quantity": 5,
-                  "unitId": "empire_spearmen"
-                },
-                {
-                  "quantity": 4,
-                  "unitId": "empire_crossbowmen"
-                },
-                {
-                  "quantity": 1,
-                  "unitId": "empire_battle_wizard"
-                }
-              ]
-            },
-            "armyB": {
-              "faction": "Greenskins",
-              "spellId": null,
-              "units": [
-                {
-                  "quantity": 10,
-                  "unitId": "greenskins_goblins"
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "toolResults": [
-        {
-          "name": "simulate_battle",
-          "result": {
-            "ok": true,
-            "simulation": {
-              "winner": "Army A",
-              "status": "victory",
-              "victoryClassification": "Decisive Victory",
-              "rounds": 10,
-              "terminationReason": "army_b_destroyed",
-              "armyA": {
-                "faction": "The Empire",
-                "initialPoints": 198,
-                "survivingOriginalPoints": 198,
-                "survivingValuePercentage": 100,
-                "enemyLossPercentage": 0,
-                "units": [
-                  {
-                    "unitId": "empire_spearmen",
-                    "name": "Spearmen",
-                    "initialCount": 5,
-                    "survivingCount": 5,
-                    "casualties": 0
-                  },
-                  {
-                    "unitId": "empire_crossbowmen",
-                    "name": "Crossbowmen",
-                    "initialCount": 4,
-                    "survivingCount": 4,
-                    "casualties": 0
-                  },
-                  {
-                    "unitId": "empire_battle_wizard",
-                    "name": "Battle Wizard",
-                    "initialCount": 1,
-                    "survivingCount": 1,
-                    "casualties": 0
-                  }
-                ]
-              },
-              "armyB": {
-                "faction": "Greenskins",
-                "initialPoints": 50,
-                "survivingOriginalPoints": 0,
-                "survivingValuePercentage": 0,
-                "enemyLossPercentage": 100,
-                "units": [
-                  {
-                    "unitId": "greenskins_goblins",
-                    "name": "Goblins",
-                    "initialCount": 10,
-                    "survivingCount": 0,
-                    "casualties": 10
-                  }
-                ]
-              },
-              "notableEvents": [
-                {
-                  "round": 10,
-                  "type": "unit_group_destroyed",
-                  "message": "The Goblins group was destroyed."
-                },
-                {
-                  "round": 10,
-                  "type": "battle_ended",
-                  "message": "The battle ends. Army A achieved a Decisive Victory."
-                }
-              ]
-            }
-          }
-        }
-      ],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "tool_calls",
-      "doneReason": "stop",
-      "messageCount": 36
-    },
-    {
-      "step": 19,
-      "llmDurationMs": 4021.9,
-      "promptTokens": 6942,
-      "completionTokens": 139,
-      "estimatedMessageTokens": 6117,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 6860,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"{\\n  \\\"faction\\\": \\\"The Empire\\\",\\n  \\\"units\\\": [\\n    {\\\"unitId\\\": \\\"empire_spearmen\\\", \\\"quantity\\\": 5},\\n    {\\\"unitId\\\": \\\"empire_crossbowmen\\\", \\\"quantity\\\": 4},\\n    {\\\"unitId\\\": \\\"empire_battle_wizard\\\", \\\"quantity\\\": 1}\\n  ],\\n  \\\"spellId\\\": null,\\n  \\\"totalPoints\\\": 198,\\n  \\\"strategy\\\": \\\"This composition uses Spearmen and Crossbowmen for balanced offense and defense, with a Battle Wizard to provide support. The strategy focuses on maximizing damage output while maintaining unit survivability against Greenskins' Goblins.\\\"\\n}\"}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"{\\n  \\\"faction\\\": \\\"The Empire\\\",\\n  \\\"units\\\": [\\n    {\\\"unitId\\\": \\\"empire_swordsmen\\\", \\\"quantity\\\": 8},\\n    {\\\"unitId\\\": \\\"empire_spearmen\\\", \\\"quantity\\\": 2},\\n    {\\\"unitId\\\": \\\"empire_battle_wizard\\\", \\\"quantity\\\": 1}\\n  ],\\n  \\\"spellId\\\": \\\"glittering_robe\\\",\\n  \\\"totalPoints\\\": 200,\\n  \\\"strategy\\\": \\\"This composition uses Swordsmen and Spearmen to counter the Goblins' frontline, with a Battle Wizard providing the Glittering Robe spell to grant the armored trait, enhancing defense and ensuring a decisive victory.\\\"\\n}\"}",
       "parsedToolCalls": [],
       "toolResults": [],
       "repeatedToolCalls": [],
@@ -1417,39 +538,23 @@
       "finalResponseParsingErrors": [],
       "terminationCondition": "success",
       "doneReason": "stop",
-      "messageCount": 38
+      "messageCount": 12
     }
   ],
   "summary": {
-    "stepCount": 19,
+    "stepCount": 6,
     "toolCallSequence": [
+      "get_combat_modifiers",
       "get_units",
       "get_spells",
-      "get_combat_modifiers",
       "calculate_army_cost",
-      "simulate_battle",
-      "validate_army",
-      "simulate_battle",
-      "validate_army",
-      "simulate_battle",
-      "calculate_army_cost",
-      "validate_army",
-      "simulate_battle",
-      "simulate_battle",
-      "simulate_battle",
-      "calculate_army_cost",
-      "validate_army",
       "simulate_battle"
     ],
-    "repeatedToolCallCount": 5,
-    "uniqueRepeatedSignatures": [
-      "simulate_battle:{\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"enchant_explosives\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 3, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}",
-      "simulate_battle:{\"armyA\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}, \"armyB\": {\"faction\": \"Greenskins\", \"spellId\": null, \"units\": [{\"quantity\": 10, \"unitId\": \"greenskins_goblins\"}]}}",
-      "validate_army:{\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}"
-    ],
-    "validationErrorCount": 2,
+    "repeatedToolCallCount": 0,
+    "uniqueRepeatedSignatures": [],
+    "validationErrorCount": 0,
     "parseErrorCount": 0,
-    "maxPromptTokensObserved": 6942,
+    "maxPromptTokensObserved": 4040,
     "anyContextTruncationSuspected": false,
     "finalStepTermination": "success"
   }
