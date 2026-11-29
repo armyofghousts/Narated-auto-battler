@@ -45,20 +45,23 @@ def optimizer_prompt(limit: int) -> str:
 Use only rules returned by the tools. Do not use tabletop Warhammer or Total War rules.
 When you need information, call a tool immediately. Do not write a plan before the tool call.
 You may change Army A's quantities, unit types, and spell. You may not change its faction, Army B, or the budget.
-Never exceed the budget. At most one mage is allowed. A spell requires a mage and must come from get_spells.
+At most one mage is allowed. A spell requires a mage and must come from get_spells.
 Call get_combat_modifiers before the first simulation and use those rules when you revise the army.
 The user's strategy overrides general preferences, including during later revisions.
-Simulate at most {limit} different Army A compositions. Further simulate_battle calls are rejected.
-Use each result to revise the next army when another simulation is still available.
-You may return the final army after fewer than {limit} simulations when a further change is unlikely to improve the result.
-Do not simulate the same composition twice. Do not submit unrelated armies.
-A Decisive Victory is evidence. It does not require another simulation, and it does not forbid one while simulations remain.
+Run this sequence. Never simulate more than {limit} different Army A compositions.
+1. Simulate the current Army A unchanged. That result is the baseline.
+2. From the winner, rounds, survivors, casualties, and notable events, build a meaningfully different Army A that fixes a weakness, then simulate it.
+3. Use the earlier results and simulate one further improved composition.
+Do not return a final army after only the baseline when another legal composition exists. Python rejects that answer.
+Do not simulate the same composition twice, and do not submit a revision that only nudges quantities.
+A Decisive Victory does not end the search while simulations remain.
+Python fits each revision to 95–100% of the budget without exceeding it, and it keeps the user's unit restrictions.
 Prefer units and spells that counter the enemy's statistics, traits, and line positions.
 Python ranks every simulated candidate. It prefers a win, then the highest surviving percentage of Army A's original points, then fewer rounds.
 If nothing wins, it prefers a draw over an inconclusive result, then a defeat, using enemy losses as the tie-break.
 Your final JSON is not selected automatically when another simulated army ranks higher.
 The strategy text must describe the army Python keeps.
-When you are finished, reply with only the JSON object for the Army A you consider best:
+When the simulations are done, reply with only the JSON object for the Army A you consider best:
 {ARMY_SCHEMA}
 """
 

@@ -2,31 +2,39 @@
   "task": "army_optimizer",
   "model": "qwen3:8b",
   "input": {
-    "budget": 200,
-    "strategy": "You may change Army A quantities. Army B is fixed. Simulate three different Army A compositions, using each result to revise the next one, then return the army JSON.",
+    "budget": 1000,
+    "strategy": "Improve this army against the Greenskin cavalry, monsters, and archers.",
     "army": {
       "faction": "The Empire",
       "units": [
         {
           "unitId": "empire_swordsmen",
-          "quantity": 8
-        },
-        {
-          "unitId": "empire_spearmen",
-          "quantity": 2
-        },
-        {
-          "unitId": "empire_battle_wizard",
-          "quantity": 1
+          "quantity": 40
         }
       ],
-      "spellId": "glittering_robe"
+      "spellId": null
     },
     "enemy": {
       "faction": "Greenskins",
       "units": [
         {
-          "unitId": "greenskins_goblins",
+          "unitId": "greenskins_orc_boyz",
+          "quantity": 10
+        },
+        {
+          "unitId": "greenskins_orc_boar_boyz",
+          "quantity": 6
+        },
+        {
+          "unitId": "greenskins_trolls",
+          "quantity": 3
+        },
+        {
+          "unitId": "greenskins_giant",
+          "quantity": 1
+        },
+        {
+          "unitId": "greenskins_goblin_archers",
           "quantity": 10
         }
       ],
@@ -37,73 +45,6 @@
   "steps": [
     {
       "step": 1,
-      "toolCalls": [
-        {
-          "name": "get_combat_modifiers",
-          "arguments": {},
-          "result": {
-            "ok": true,
-            "combatModifiers": {
-              "minimumBaseDamage": 1,
-              "values": {
-                "swordInfantryVersusCavalryOrMonster": 0.75,
-                "spearInfantryVersusCavalryOrMonster": 1.5,
-                "monsterDamageMultiplier": 1,
-                "shieldedIncomingRangedInfantry": 0.5,
-                "armoredIncomingNormal": 0.5,
-                "fanaticismDamage": 1.25,
-                "regenerationPerGroup": 50,
-                "cavalryFlankShare": 0.5
-              },
-              "damageFormula": "Damage = max(1, Attack - Effective Defense) x Attacker Count x Target Share x Damage Modifiers. Units with zero attack deal no normal damage. The minimum of 1 is applied before percentage modifiers. Final damage may be below 1. Direct magical damage does not use this formula.",
-              "targeting": {
-                "distribution": "Target share = target group current health / total current health of the eligible groups. Attacks are not distributed by model count.",
-                "lines": {
-                  "1": "Infantry, cavalry, and monsters.",
-                  "2": "Ranged infantry.",
-                  "3": "Artillery and mages."
-                },
-                "melee": "Normal infantry and ground monsters attack the enemy front line, and only while they themselves occupy the friendly front line.",
-                "rangedInfantry": "Ranged infantry attack the enemy front line from any friendly line, including after they advance into the front line.",
-                "lothernSeaGuard": "In line 2 or 3, Lothern Sea Guard attack as ranged infantry. In line 1 they attack as spear infantry. They never attack twice. Only the active role's offensive modifiers apply.",
-                "cavalry": "Cavalry attack the enemy front line. Flanking activates when 2 x friendly cavalry count > enemy frontline count. Flanking splits attacks 50/50 between enemy lines 1 and 2. If line 2 is empty, 100% goes to line 1.",
-                "artillery": "Artillery attacks enemy lines 1 and 2 combined, split by group health. Artillery cannot target line 3.",
-                "flying": "Flying units attack enemy lines 2 and 3, split by group health. If both rear lines are empty, they attack line 1. They do not need the cavalry flanking condition.",
-                "advancement": "When line 1 is empty, later lines move forward until line 1 is occupied or the army is destroyed. Normalize before the first round and after each round. Units keep their abilities when they advance."
-              },
-              "traits": {
-                "sword_infantry": "Deals 75% damage against cavalry and monsters.",
-                "spear_infantry": "Deals 150% damage against cavalry and monsters.",
-                "monster": "Uses a 1.0 damage multiplier and gains no extra bonus against sword infantry.",
-                "shielded": "Incoming ranged infantry damage is multiplied by 0.5. Artillery, melee, and magical damage are not reduced.",
-                "armored": "Incoming normal damage is multiplied by 0.5.",
-                "armor_piercing": "Ignores the armored damage reduction. It does not ignore base defense or shields.",
-                "fanaticism": "Damage is multiplied by 1.25 when another living unit type shares the same friendly line. Another group of the same unit type does not count.",
-                "cavalry": "May flank. See the cavalry targeting rule.",
-                "artillery": "Uses artillery targeting.",
-                "ranged_infantry": "Can attack the enemy front line from a rear line.",
-                "flying": "Uses flying targeting.",
-                "regeneration": "After casualties and Phoenix rebirth, each surviving group restores 50 health, capped at surviving count x health per unit. Destroyed groups do not regenerate.",
-                "flame_rebirth": "Each Flamespyre Phoenix revives once at full health. Excess damage carries over. A consumed rebirth cannot be restored by healing. The two internal subgroups are shown as one group.",
-                "mage": "Enables the selected spell and deals no normal attack damage."
-              },
-              "stacking": "Multiply applicable modifiers. Identical traits do not stack. Direct magical damage ignores armor, shields, damage reduction, and offensive bonuses.",
-              "resolutionNotes": [
-                "Phoenix damage is applied to phoenixes that still have rebirth first. Slain phoenixes return at full health in the consumed-rebirth pool, and excess damage continues.",
-                "Summoned Chaos Warhounds use a separate health pool and absorb damage before purchased Warhounds. Victory value counts only purchased survivors.",
-                "Foot of Gork ties break by lowest line number, then ascending unit id.",
-                "Final damage packets are stored at 8 decimal places so casualty thresholds stay stable. Displayed values and unit counts are the only rounded results.",
-                "A round in which neither army can deal damage or change the battle state ends immediately as a draw."
-              ]
-            }
-          }
-        }
-      ],
-      "validationErrors": [],
-      "assistantMessage": null
-    },
-    {
-      "step": 2,
       "toolCalls": [
         {
           "name": "get_units",
@@ -249,7 +190,7 @@
       "assistantMessage": null
     },
     {
-      "step": 3,
+      "step": 2,
       "toolCalls": [
         {
           "name": "get_spells",
@@ -302,6 +243,73 @@
       "assistantMessage": null
     },
     {
+      "step": 3,
+      "toolCalls": [
+        {
+          "name": "get_combat_modifiers",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "combatModifiers": {
+              "minimumBaseDamage": 1,
+              "values": {
+                "swordInfantryVersusCavalryOrMonster": 0.75,
+                "spearInfantryVersusCavalryOrMonster": 1.5,
+                "monsterDamageMultiplier": 1,
+                "shieldedIncomingRangedInfantry": 0.5,
+                "armoredIncomingNormal": 0.5,
+                "fanaticismDamage": 1.25,
+                "regenerationPerGroup": 50,
+                "cavalryFlankShare": 0.5
+              },
+              "damageFormula": "Damage = max(1, Attack - Effective Defense) x Attacker Count x Target Share x Damage Modifiers. Units with zero attack deal no normal damage. The minimum of 1 is applied before percentage modifiers. Final damage may be below 1. Direct magical damage does not use this formula.",
+              "targeting": {
+                "distribution": "Target share = target group current health / total current health of the eligible groups. Attacks are not distributed by model count.",
+                "lines": {
+                  "1": "Infantry, cavalry, and monsters.",
+                  "2": "Ranged infantry.",
+                  "3": "Artillery and mages."
+                },
+                "melee": "Normal infantry and ground monsters attack the enemy front line, and only while they themselves occupy the friendly front line.",
+                "rangedInfantry": "Ranged infantry attack the enemy front line from any friendly line, including after they advance into the front line.",
+                "lothernSeaGuard": "In line 2 or 3, Lothern Sea Guard attack as ranged infantry. In line 1 they attack as spear infantry. They never attack twice. Only the active role's offensive modifiers apply.",
+                "cavalry": "Cavalry attack the enemy front line. Flanking activates when 2 x friendly cavalry count > enemy frontline count. Flanking splits attacks 50/50 between enemy lines 1 and 2. If line 2 is empty, 100% goes to line 1.",
+                "artillery": "Artillery attacks enemy lines 1 and 2 combined, split by group health. Artillery cannot target line 3.",
+                "flying": "Flying units attack enemy lines 2 and 3, split by group health. If both rear lines are empty, they attack line 1. They do not need the cavalry flanking condition.",
+                "advancement": "When line 1 is empty, later lines move forward until line 1 is occupied or the army is destroyed. Normalize before the first round and after each round. Units keep their abilities when they advance."
+              },
+              "traits": {
+                "sword_infantry": "Deals 75% damage against cavalry and monsters.",
+                "spear_infantry": "Deals 150% damage against cavalry and monsters.",
+                "monster": "Uses a 1.0 damage multiplier and gains no extra bonus against sword infantry.",
+                "shielded": "Incoming ranged infantry damage is multiplied by 0.5. Artillery, melee, and magical damage are not reduced.",
+                "armored": "Incoming normal damage is multiplied by 0.5.",
+                "armor_piercing": "Ignores the armored damage reduction. It does not ignore base defense or shields.",
+                "fanaticism": "Damage is multiplied by 1.25 when another living unit type shares the same friendly line. Another group of the same unit type does not count.",
+                "cavalry": "May flank. See the cavalry targeting rule.",
+                "artillery": "Uses artillery targeting.",
+                "ranged_infantry": "Can attack the enemy front line from a rear line.",
+                "flying": "Uses flying targeting.",
+                "regeneration": "After casualties and Phoenix rebirth, each surviving group restores 50 health, capped at surviving count x health per unit. Destroyed groups do not regenerate.",
+                "flame_rebirth": "Each Flamespyre Phoenix revives once at full health. Excess damage carries over. A consumed rebirth cannot be restored by healing. The two internal subgroups are shown as one group.",
+                "mage": "Enables the selected spell and deals no normal attack damage."
+              },
+              "stacking": "Multiply applicable modifiers. Identical traits do not stack. Direct magical damage ignores armor, shields, damage reduction, and offensive bonuses.",
+              "resolutionNotes": [
+                "Phoenix damage is applied to phoenixes that still have rebirth first. Slain phoenixes return at full health in the consumed-rebirth pool, and excess damage continues.",
+                "Summoned Chaos Warhounds use a separate health pool and absorb damage before purchased Warhounds. Victory value counts only purchased survivors.",
+                "Foot of Gork ties break by lowest line number, then ascending unit id.",
+                "Final damage packets are stored at 8 decimal places so casualty thresholds stay stable. Displayed values and unit counts are the only rounded results.",
+                "A round in which neither army can deal damage or change the battle state ends immediately as a draw."
+              ]
+            }
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
       "step": 4,
       "toolCalls": [
         {
@@ -310,24 +318,16 @@
             "faction": "The Empire",
             "units": [
               {
-                "quantity": 8,
+                "quantity": 40,
                 "unitId": "empire_swordsmen"
-              },
-              {
-                "quantity": 2,
-                "unitId": "empire_spearmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_battle_wizard"
               }
             ],
-            "spellId": "glittering_robe"
+            "spellId": null
           },
           "result": {
-            "totalPoints": 200,
-            "maximumBudget": 200,
-            "remainingPoints": 0,
+            "totalPoints": 400,
+            "maximumBudget": 1000,
+            "remainingPoints": 600,
             "budgetExceeded": false,
             "errors": [],
             "ok": true
@@ -345,15 +345,632 @@
           "arguments": {
             "armyA": {
               "faction": "The Empire",
-              "spellId": "glittering_robe",
+              "spellId": null,
               "units": [
                 {
-                  "quantity": 8,
+                  "quantity": 40,
+                  "unitId": "empire_swordsmen"
+                }
+              ]
+            },
+            "armyB": {
+              "faction": "Greenskins",
+              "spellId": null,
+              "units": [
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_orc_boyz"
+                },
+                {
+                  "quantity": 6,
+                  "unitId": "greenskins_orc_boar_boyz"
+                },
+                {
+                  "quantity": 3,
+                  "unitId": "greenskins_trolls"
+                },
+                {
+                  "quantity": 1,
+                  "unitId": "greenskins_giant"
+                },
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_goblin_archers"
+                }
+              ]
+            }
+          },
+          "result": {
+            "ok": true,
+            "simulation": {
+              "winner": "Army B",
+              "status": "victory",
+              "victoryClassification": "Decisive Victory",
+              "rounds": 7,
+              "terminationReason": "army_a_destroyed",
+              "armyA": {
+                "faction": "The Empire",
+                "initialPoints": 400,
+                "survivingOriginalPoints": 0,
+                "survivingValuePercentage": 0,
+                "enemyLossPercentage": 100,
+                "units": [
+                  {
+                    "unitId": "empire_swordsmen",
+                    "name": "Swordsmen",
+                    "initialCount": 40,
+                    "survivingCount": 0,
+                    "casualties": 40
+                  }
+                ]
+              },
+              "armyB": {
+                "faction": "Greenskins",
+                "initialPoints": 900,
+                "survivingOriginalPoints": 888,
+                "survivingValuePercentage": 98.6667,
+                "enemyLossPercentage": 1.3333,
+                "units": [
+                  {
+                    "unitId": "greenskins_giant",
+                    "name": "Giant",
+                    "initialCount": 1,
+                    "survivingCount": 1,
+                    "casualties": 0
+                  },
+                  {
+                    "unitId": "greenskins_orc_boar_boyz",
+                    "name": "Orc Boar Boyz",
+                    "initialCount": 6,
+                    "survivingCount": 6,
+                    "casualties": 0
+                  },
+                  {
+                    "unitId": "greenskins_orc_boyz",
+                    "name": "Orc Boyz",
+                    "initialCount": 10,
+                    "survivingCount": 9,
+                    "casualties": 1
+                  },
+                  {
+                    "unitId": "greenskins_trolls",
+                    "name": "Trolls",
+                    "initialCount": 3,
+                    "survivingCount": 3,
+                    "casualties": 0
+                  },
+                  {
+                    "unitId": "greenskins_goblin_archers",
+                    "name": "Goblin Archers",
+                    "initialCount": 10,
+                    "survivingCount": 10,
+                    "casualties": 0
+                  }
+                ]
+              },
+              "notableEvents": [
+                {
+                  "round": 6,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active. Enemy line 2 is empty, so the attacks stay on line 1."
+                },
+                {
+                  "round": 7,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active. Enemy line 2 is empty, so the attacks stay on line 1."
+                },
+                {
+                  "round": 7,
+                  "type": "unit_group_destroyed",
+                  "message": "The Swordsmen group was destroyed."
+                },
+                {
+                  "round": 7,
+                  "type": "battle_ended",
+                  "message": "The battle ends. Army B achieved a Decisive Victory."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 6,
+      "toolCalls": [
+        {
+          "name": "validate_army",
+          "arguments": {
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              }
+            ],
+            "faction": "The Empire",
+            "spellId": null
+          },
+          "result": {
+            "ok": true,
+            "valid": true,
+            "errors": [],
+            "totalPoints": 400,
+            "maximumBudget": 1000,
+            "remainingPoints": 600,
+            "budgetExceeded": false
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 7,
+      "toolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": "flame_storm",
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              }
+            ]
+          },
+          "result": {
+            "totalPoints": 400,
+            "maximumBudget": 1000,
+            "remainingPoints": 600,
+            "budgetExceeded": false,
+            "errors": [
+              "A spell cannot be used without a mage."
+            ],
+            "ok": false
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 8,
+      "toolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": null,
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              }
+            ]
+          },
+          "result": {
+            "totalPoints": 400,
+            "maximumBudget": 1000,
+            "remainingPoints": 600,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 9,
+      "toolCalls": [
+        {
+          "name": "validate_army",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": null,
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              }
+            ]
+          },
+          "result": {
+            "ok": true,
+            "valid": true,
+            "errors": [],
+            "totalPoints": 400,
+            "maximumBudget": 1000,
+            "remainingPoints": 600,
+            "budgetExceeded": false
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 10,
+      "toolCalls": [
+        {
+          "name": "simulate_battle",
+          "arguments": {
+            "armyA": {
+              "faction": "The Empire",
+              "spellId": null,
+              "units": [
+                {
+                  "quantity": 40,
+                  "unitId": "empire_swordsmen"
+                }
+              ]
+            },
+            "armyB": {
+              "faction": "Greenskins",
+              "spellId": null,
+              "units": [
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_orc_boyz"
+                },
+                {
+                  "quantity": 6,
+                  "unitId": "greenskins_orc_boar_boyz"
+                },
+                {
+                  "quantity": 3,
+                  "unitId": "greenskins_trolls"
+                },
+                {
+                  "quantity": 1,
+                  "unitId": "greenskins_giant"
+                },
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_goblin_archers"
+                }
+              ]
+            }
+          },
+          "result": {
+            "ok": false,
+            "error": "This Army A composition was already simulated. Change the units, quantities, or spell before simulating again."
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 11,
+      "toolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": null,
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 10,
+                "unitId": "empire_crossbowmen"
+              }
+            ]
+          },
+          "result": {
+            "totalPoints": 520,
+            "maximumBudget": 1000,
+            "remainingPoints": 480,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 12,
+      "toolCalls": [
+        {
+          "name": "validate_army",
+          "arguments": {
+            "spellId": null,
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 10,
+                "unitId": "empire_crossbowmen"
+              }
+            ],
+            "faction": "The Empire"
+          },
+          "result": {
+            "ok": true,
+            "valid": true,
+            "errors": [],
+            "totalPoints": 520,
+            "maximumBudget": 1000,
+            "remainingPoints": 480,
+            "budgetExceeded": false
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 13,
+      "toolCalls": [
+        {
+          "name": "simulate_battle",
+          "arguments": {
+            "armyA": {
+              "faction": "The Empire",
+              "spellId": null,
+              "units": [
+                {
+                  "quantity": 40,
                   "unitId": "empire_swordsmen"
                 },
                 {
-                  "quantity": 2,
-                  "unitId": "empire_spearmen"
+                  "quantity": 10,
+                  "unitId": "empire_crossbowmen"
+                }
+              ]
+            },
+            "armyB": {
+              "faction": "Greenskins",
+              "spellId": null,
+              "units": [
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_orc_boyz"
+                },
+                {
+                  "quantity": 6,
+                  "unitId": "greenskins_orc_boar_boyz"
+                },
+                {
+                  "quantity": 3,
+                  "unitId": "greenskins_trolls"
+                },
+                {
+                  "quantity": 1,
+                  "unitId": "greenskins_giant"
+                },
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_goblin_archers"
+                }
+              ]
+            }
+          },
+          "result": {
+            "ok": true,
+            "simulation": {
+              "winner": "Army B",
+              "status": "victory",
+              "victoryClassification": "Decisive Victory",
+              "rounds": 18,
+              "terminationReason": "army_a_destroyed",
+              "armyA": {
+                "faction": "The Empire",
+                "initialPoints": 1000,
+                "survivingOriginalPoints": 0,
+                "survivingValuePercentage": 0,
+                "enemyLossPercentage": 100,
+                "units": [
+                  {
+                    "unitId": "empire_crossbowmen",
+                    "name": "Crossbowmen",
+                    "initialCount": 10,
+                    "survivingCount": 0,
+                    "casualties": 10
+                  },
+                  {
+                    "unitId": "empire_swordsmen",
+                    "name": "Swordsmen",
+                    "initialCount": 88,
+                    "survivingCount": 0,
+                    "casualties": 88
+                  }
+                ]
+              },
+              "armyB": {
+                "faction": "Greenskins",
+                "initialPoints": 900,
+                "survivingOriginalPoints": 781,
+                "survivingValuePercentage": 86.7778,
+                "enemyLossPercentage": 13.2222,
+                "units": [
+                  {
+                    "unitId": "greenskins_giant",
+                    "name": "Giant",
+                    "initialCount": 1,
+                    "survivingCount": 1,
+                    "casualties": 0
+                  },
+                  {
+                    "unitId": "greenskins_orc_boar_boyz",
+                    "name": "Orc Boar Boyz",
+                    "initialCount": 6,
+                    "survivingCount": 5,
+                    "casualties": 1
+                  },
+                  {
+                    "unitId": "greenskins_orc_boyz",
+                    "name": "Orc Boyz",
+                    "initialCount": 10,
+                    "survivingCount": 3,
+                    "casualties": 7
+                  },
+                  {
+                    "unitId": "greenskins_trolls",
+                    "name": "Trolls",
+                    "initialCount": 3,
+                    "survivingCount": 3,
+                    "casualties": 0
+                  },
+                  {
+                    "unitId": "greenskins_goblin_archers",
+                    "name": "Goblin Archers",
+                    "initialCount": 10,
+                    "survivingCount": 10,
+                    "casualties": 0
+                  }
+                ]
+              },
+              "notableEvents": [
+                {
+                  "round": 16,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active and splits attacks between enemy lines 1 and 2."
+                },
+                {
+                  "round": 16,
+                  "type": "unit_group_destroyed",
+                  "message": "The Swordsmen group was destroyed."
+                },
+                {
+                  "round": 16,
+                  "type": "frontline_collapsed",
+                  "message": "Army A's front line collapsed."
+                },
+                {
+                  "round": 16,
+                  "type": "battle_lines_advanced",
+                  "message": "Army A's surviving units advanced."
+                },
+                {
+                  "round": 17,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active. Enemy line 2 is empty, so the attacks stay on line 1."
+                },
+                {
+                  "round": 18,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active. Enemy line 2 is empty, so the attacks stay on line 1."
+                },
+                {
+                  "round": 18,
+                  "type": "unit_group_destroyed",
+                  "message": "The Crossbowmen group was destroyed."
+                },
+                {
+                  "round": 18,
+                  "type": "battle_ended",
+                  "message": "The battle ends. Army B achieved a Decisive Victory."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 14,
+      "toolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": null,
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 10,
+                "unitId": "empire_crossbowmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ]
+          },
+          "result": {
+            "totalPoints": 620,
+            "maximumBudget": 1000,
+            "remainingPoints": 380,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 15,
+      "toolCalls": [
+        {
+          "name": "validate_army",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": null,
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 10,
+                "unitId": "empire_crossbowmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ]
+          },
+          "result": {
+            "ok": true,
+            "valid": true,
+            "errors": [],
+            "totalPoints": 620,
+            "maximumBudget": 1000,
+            "remainingPoints": 380,
+            "budgetExceeded": false
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 16,
+      "toolCalls": [
+        {
+          "name": "simulate_battle",
+          "arguments": {
+            "armyA": {
+              "faction": "The Empire",
+              "spellId": "glittering_robe",
+              "units": [
+                {
+                  "quantity": 40,
+                  "unitId": "empire_swordsmen"
+                },
+                {
+                  "quantity": 10,
+                  "unitId": "empire_crossbowmen"
                 },
                 {
                   "quantity": 1,
@@ -367,7 +984,23 @@
               "units": [
                 {
                   "quantity": 10,
-                  "unitId": "greenskins_goblins"
+                  "unitId": "greenskins_orc_boyz"
+                },
+                {
+                  "quantity": 6,
+                  "unitId": "greenskins_orc_boar_boyz"
+                },
+                {
+                  "quantity": 3,
+                  "unitId": "greenskins_trolls"
+                },
+                {
+                  "quantity": 1,
+                  "unitId": "greenskins_giant"
+                },
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_goblin_archers"
                 }
               ]
             }
@@ -375,54 +1008,82 @@
           "result": {
             "ok": true,
             "simulation": {
-              "winner": "Army A",
+              "winner": "Army B",
               "status": "victory",
               "victoryClassification": "Decisive Victory",
-              "rounds": 7,
-              "terminationReason": "army_b_destroyed",
+              "rounds": 25,
+              "terminationReason": "army_a_destroyed",
               "armyA": {
                 "faction": "The Empire",
-                "initialPoints": 200,
-                "survivingOriginalPoints": 200,
-                "survivingValuePercentage": 100,
-                "enemyLossPercentage": 0,
-                "units": [
-                  {
-                    "unitId": "empire_spearmen",
-                    "name": "Spearmen",
-                    "initialCount": 2,
-                    "survivingCount": 2,
-                    "casualties": 0
-                  },
-                  {
-                    "unitId": "empire_swordsmen",
-                    "name": "Swordsmen",
-                    "initialCount": 8,
-                    "survivingCount": 8,
-                    "casualties": 0
-                  },
-                  {
-                    "unitId": "empire_battle_wizard",
-                    "name": "Battle Wizard",
-                    "initialCount": 1,
-                    "survivingCount": 1,
-                    "casualties": 0
-                  }
-                ]
-              },
-              "armyB": {
-                "faction": "Greenskins",
-                "initialPoints": 50,
+                "initialPoints": 1000,
                 "survivingOriginalPoints": 0,
                 "survivingValuePercentage": 0,
                 "enemyLossPercentage": 100,
                 "units": [
                   {
-                    "unitId": "greenskins_goblins",
-                    "name": "Goblins",
+                    "unitId": "empire_crossbowmen",
+                    "name": "Crossbowmen",
                     "initialCount": 10,
                     "survivingCount": 0,
                     "casualties": 10
+                  },
+                  {
+                    "unitId": "empire_swordsmen",
+                    "name": "Swordsmen",
+                    "initialCount": 78,
+                    "survivingCount": 0,
+                    "casualties": 78
+                  },
+                  {
+                    "unitId": "empire_battle_wizard",
+                    "name": "Battle Wizard",
+                    "initialCount": 1,
+                    "survivingCount": 0,
+                    "casualties": 1
+                  }
+                ]
+              },
+              "armyB": {
+                "faction": "Greenskins",
+                "initialPoints": 900,
+                "survivingOriginalPoints": 769,
+                "survivingValuePercentage": 85.4444,
+                "enemyLossPercentage": 14.5556,
+                "units": [
+                  {
+                    "unitId": "greenskins_giant",
+                    "name": "Giant",
+                    "initialCount": 1,
+                    "survivingCount": 1,
+                    "casualties": 0
+                  },
+                  {
+                    "unitId": "greenskins_orc_boar_boyz",
+                    "name": "Orc Boar Boyz",
+                    "initialCount": 6,
+                    "survivingCount": 5,
+                    "casualties": 1
+                  },
+                  {
+                    "unitId": "greenskins_orc_boyz",
+                    "name": "Orc Boyz",
+                    "initialCount": 10,
+                    "survivingCount": 2,
+                    "casualties": 8
+                  },
+                  {
+                    "unitId": "greenskins_trolls",
+                    "name": "Trolls",
+                    "initialCount": 3,
+                    "survivingCount": 3,
+                    "casualties": 0
+                  },
+                  {
+                    "unitId": "greenskins_goblin_archers",
+                    "name": "Goblin Archers",
+                    "initialCount": 10,
+                    "survivingCount": 10,
+                    "casualties": 0
                   }
                 ]
               },
@@ -433,14 +1094,69 @@
                   "message": "Army A activates Glittering Robe."
                 },
                 {
-                  "round": 7,
-                  "type": "unit_group_destroyed",
-                  "message": "The Goblins group was destroyed."
+                  "round": 21,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active and splits attacks between enemy lines 1 and 2."
                 },
                 {
-                  "round": 7,
+                  "round": 22,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active and splits attacks between enemy lines 1 and 2."
+                },
+                {
+                  "round": 23,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active and splits attacks between enemy lines 1 and 2."
+                },
+                {
+                  "round": 23,
+                  "type": "unit_group_destroyed",
+                  "message": "The Swordsmen group was destroyed."
+                },
+                {
+                  "round": 23,
+                  "type": "frontline_collapsed",
+                  "message": "Army A's front line collapsed."
+                },
+                {
+                  "round": 23,
+                  "type": "battle_lines_advanced",
+                  "message": "Army A's surviving units advanced."
+                },
+                {
+                  "round": 24,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active and splits attacks between enemy lines 1 and 2."
+                },
+                {
+                  "round": 24,
+                  "type": "unit_group_destroyed",
+                  "message": "The Battle Wizard group was destroyed."
+                },
+                {
+                  "round": 24,
+                  "type": "mage_killed",
+                  "message": "The Battle Wizard was killed."
+                },
+                {
+                  "round": 24,
+                  "type": "spell_deactivated",
+                  "message": "Glittering Robe will not be cast again."
+                },
+                {
+                  "round": 25,
+                  "type": "cavalry_flanking_activated",
+                  "message": "Army B cavalry flanking is active. Enemy line 2 is empty, so the attacks stay on line 1."
+                },
+                {
+                  "round": 25,
+                  "type": "unit_group_destroyed",
+                  "message": "The Crossbowmen group was destroyed."
+                },
+                {
+                  "round": 25,
                   "type": "battle_ended",
-                  "message": "The battle ends. Army A achieved a Decisive Victory."
+                  "message": "The battle ends. Army B achieved a Decisive Victory."
                 }
               ]
             }
@@ -451,10 +1167,173 @@
       "assistantMessage": null
     },
     {
-      "step": 6,
-      "toolCalls": [],
+      "step": 17,
+      "toolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": "enchant_explosives",
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 10,
+                "unitId": "empire_crossbowmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ]
+          },
+          "result": {
+            "totalPoints": 620,
+            "maximumBudget": 1000,
+            "remainingPoints": 380,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
       "validationErrors": [],
-      "assistantMessage": "{\"faction\": \"The Empire\", \"units\": [{\"unitId\": \"empire_swordsmen\", \"quantity\": 8}, {\"unitId\": \"empire_spearmen\", \"quantity\": 2}, {\"unitId\": \"empire_battle_wizard\", \"quantity\": 1}], \"spellId\": \"glittering_robe\", \"totalPoints\": 200, \"strategy\": \"This composition uses Swordsmen and Spearmen to counter the Goblins' frontline, with a Battle Wizard providing the Glittering Robe spell to grant the armored trait, enhancing defense and ensuring a decisive victory.\"}"
+      "assistantMessage": null
+    },
+    {
+      "step": 18,
+      "toolCalls": [
+        {
+          "name": "validate_army",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": "enchant_explosives",
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 10,
+                "unitId": "empire_crossbowmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ]
+          },
+          "result": {
+            "ok": true,
+            "valid": true,
+            "errors": [],
+            "totalPoints": 620,
+            "maximumBudget": 1000,
+            "remainingPoints": 380,
+            "budgetExceeded": false
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 19,
+      "toolCalls": [
+        {
+          "name": "simulate_battle",
+          "arguments": {
+            "armyA": {
+              "faction": "The Empire",
+              "spellId": "enchant_explosives",
+              "units": [
+                {
+                  "quantity": 40,
+                  "unitId": "empire_swordsmen"
+                },
+                {
+                  "quantity": 10,
+                  "unitId": "empire_crossbowmen"
+                },
+                {
+                  "quantity": 1,
+                  "unitId": "empire_battle_wizard"
+                }
+              ]
+            },
+            "armyB": {
+              "faction": "Greenskins",
+              "spellId": null,
+              "units": [
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_orc_boyz"
+                },
+                {
+                  "quantity": 6,
+                  "unitId": "greenskins_orc_boar_boyz"
+                },
+                {
+                  "quantity": 3,
+                  "unitId": "greenskins_trolls"
+                },
+                {
+                  "quantity": 1,
+                  "unitId": "greenskins_giant"
+                },
+                {
+                  "quantity": 10,
+                  "unitId": "greenskins_goblin_archers"
+                }
+              ]
+            }
+          },
+          "result": {
+            "ok": false,
+            "error": "This Army A composition was already simulated or is too close to one. Change the unit types, spell, or quantities by a meaningful amount."
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
+    },
+    {
+      "step": 20,
+      "toolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": null,
+            "units": [
+              {
+                "quantity": 40,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 10,
+                "unitId": "empire_crossbowmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ]
+          },
+          "result": {
+            "totalPoints": 620,
+            "maximumBudget": 1000,
+            "remainingPoints": 380,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
+      "validationErrors": [],
+      "assistantMessage": null
     }
   ],
   "finalOutput": {
@@ -462,11 +1341,11 @@
     "units": [
       {
         "unitId": "empire_swordsmen",
-        "quantity": 8
+        "quantity": 78
       },
       {
-        "unitId": "empire_spearmen",
-        "quantity": 2
+        "unitId": "empire_crossbowmen",
+        "quantity": 10
       },
       {
         "unitId": "empire_battle_wizard",
@@ -474,10 +1353,10 @@
       }
     ],
     "spellId": "glittering_robe",
-    "totalPoints": 200,
-    "strategy": "8 Swordsmen, 2 Spearmen and 1 Battle Wizard. Cost 200 of 200 points. The mage uses Glittering Robe. This composition uses Swordsmen and Spearmen to counter the Goblins' frontline, with a Battle Wizard providing the Glittering Robe spell to grant the armored trait, enhancing defense and ensuring a decisive victory."
+    "totalPoints": 1000,
+    "strategy": "78 Swordsmen, 10 Crossbowmen and 1 Battle Wizard. Cost 1000 of 1000 points. The mage uses Glittering Robe. The agent stopped before a final message. This is the highest-ranked simulated candidate. The agent reached its step limit after these simulations."
   },
-  "terminationReason": "success",
-  "simulationCount": 1,
+  "terminationReason": "max_steps",
+  "simulationCount": 3,
   "validationErrors": []
 }

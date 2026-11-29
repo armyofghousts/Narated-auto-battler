@@ -22,6 +22,8 @@ class AgentContext:
     faction: str | None = None
     enemy: Army | None = None
     allow_enemy: bool = False
+    baseline_army: Army | None = None
+    user_strategy: str = ""
     max_simulations: int | None = None
     simulation_count: int = 0
     candidates: list[SimulationCandidate] = field(default_factory=list)

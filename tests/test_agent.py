@@ -21,6 +21,7 @@ from agent.prompts import BUILDER_SYSTEM
 from agent.tools import execute_tool
 from agent.tracing import write_trace
 from models.agent import ArmyBuildOutput
+from simulation.catalog import get_catalog
 from tests.helpers import army, fight
 
 
@@ -387,12 +388,14 @@ def test_optimizer_rejects_a_repeated_composition():
     first = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 10}]}
     second = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 12}]}
     third = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 15}]}
+    fourth = {"faction": "The Empire", "units": [{"unitId": "empire_spearmen", "quantity": 8}]}
     client = ScriptedClient(
         [
             ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": first, "armyB": enemy})]),
             ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": first, "armyB": enemy})]),
             ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": second, "armyB": enemy})]),
             ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": third, "armyB": enemy})]),
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": fourth, "armyB": enemy})]),
             _final_empire(quantity=15, points=150),
         ]
     )
@@ -410,7 +413,26 @@ def test_optimizer_rejects_a_repeated_composition():
     assert result["simulationsPerformed"] == 3
 
 
-def test_optimizer_can_stop_before_the_simulation_cap():
+def _best_candidate_index(candidates: list[dict]) -> int:
+    def key(candidate: dict):
+        winner = candidate["winner"]
+        own = candidate["survivingValuePercentage"]
+        enemy_loss = candidate["enemyLossPercentage"]
+        rounds = candidate["rounds"]
+        if winner == "Army A":
+            category, primary, secondary, tertiary = 3, own, -rounds, 0
+        elif winner == "Draw":
+            category, primary, secondary, tertiary = 2, enemy_loss, own, -rounds
+        elif winner == "Inconclusive":
+            category, primary, secondary, tertiary = 1, enemy_loss, own, -rounds
+        else:
+            category, primary, secondary, tertiary = 0, enemy_loss, own, -rounds
+        return (category, primary, secondary, tertiary, -candidate["index"])
+
+    return max(candidates, key=key)["index"]
+
+
+def test_optimizer_rejects_stopping_after_only_the_baseline():
     enemy = {"faction": "Greenskins", "units": [{"unitId": "greenskins_goblins", "quantity": 1}]}
     first = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 10}]}
     second = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 12}]}
@@ -432,12 +454,15 @@ def test_optimizer_can_stop_before_the_simulation_cap():
         max_simulations=3,
         max_steps=8,
     )
-    assert result["simulationsPerformed"] == 1
-    assert result["selectedIndex"] == 1
-    assert result["army"]["units"] == [{"unitId": "empire_swordsmen", "quantity": 10}]
-    assert "10 Swordsmen" in result["explanation"]
-    assert "Stop after the first win." in result["explanation"]
+    assert any("Complete 3 simulations" in error for error in result["trace"].steps[1].validation_errors)
+    assert result["simulationsPerformed"] == 3
+    revised = [candidate for candidate in result["candidates"] if candidate["index"] > 1]
+    assert revised
+    assert all(190 <= candidate["army"]["totalPoints"] <= 200 for candidate in revised)
     assert result["terminationReason"] == "success"
+    selected = next(candidate for candidate in result["candidates"] if candidate["selected"])
+    for unit in selected["army"]["units"]:
+        assert get_catalog().unit(unit["unitId"]).name in result["explanation"]
 
 
 def test_string_tool_arguments_are_parsed():
@@ -458,15 +483,18 @@ def test_optimizer_enforces_three_simulations_and_python_ranking():
     }
     strong = {
         "faction": "The Empire",
-        "units": [{"unitId": "empire_swordsmen", "quantity": 30}],
+        "units": [{"unitId": "empire_knights", "quantity": 4}],
     }
     middle = {
         "faction": "The Empire",
-        "units": [{"unitId": "empire_swordsmen", "quantity": 20}],
+        "units": [
+            {"unitId": "empire_spearmen", "quantity": 10},
+            {"unitId": "empire_crossbowmen", "quantity": 10},
+        ],
     }
     extra = {
         "faction": "The Empire",
-        "units": [{"unitId": "empire_swordsmen", "quantity": 15}],
+        "units": [{"unitId": "empire_handgunners", "quantity": 5}],
     }
     responses = [
         ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": weak, "armyB": enemy})]),
@@ -485,13 +513,14 @@ def test_optimizer_enforces_three_simulations_and_python_ranking():
         max_steps=12,
     )
     assert result["simulationsPerformed"] == 3
-    assert result["selectedIndex"] == 2
-    assert result["army"]["units"] == [{"unitId": "empire_swordsmen", "quantity": 30}]
-    assert result["army"]["totalPoints"] == 300
     rejected = [step for step in result["trace"].steps if step.tool_calls and step.tool_calls[0]["result"]["ok"] is False]
     assert rejected
     assert "Maximum of 3" in rejected[-1].tool_calls[0]["result"]["error"]
-    assert "highest-ranked" in result["explanation"]
+    revised = [candidate for candidate in result["candidates"] if candidate["index"] > 1]
+    assert all(475 <= candidate["army"]["totalPoints"] <= 500 for candidate in revised)
+    assert result["selectedIndex"] == _best_candidate_index(result["candidates"])
+    if result["selectedIndex"] != 1:
+        assert "highest-ranked" in result["explanation"]
 
 
 def test_optimizer_ignores_a_simulation_that_changes_the_enemy():

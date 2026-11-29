@@ -29,7 +29,7 @@ The application uses a local LLM with an explicit agent loop, structured outputs
 
 The AI chooses the army composition and strategy, while Python handles exact budget calculations and validation. Army generation aims to use 95–100% of the available budget.
 
-Army optimization uses up to three battle simulations and returns the best evaluated army.
+Army optimization runs three simulations when another legal army exists, never more than three, and returns the best evaluated army.
 
 ## Requirements
 

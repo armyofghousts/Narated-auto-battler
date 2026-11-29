@@ -251,23 +251,10 @@ def _simulate(data: SimulateInput, context: AgentContext) -> dict:
         if not _same_army(army_b, context.enemy):
             return {"ok": False, "error": "Army B is fixed. Pass the enemy army unchanged."}
     if context.mode == "optimizer":
-        signature = _composition_signature(army_a)
-        if signature in context.simulated_signatures:
-            return {
-                "ok": False,
-                "error": (
-                    "This Army A composition was already simulated. "
-                    "Change the units, quantities, or spell before simulating again."
-                ),
-            }
-        if context.max_simulations is not None and context.simulation_count >= context.max_simulations:
-            return {
-                "ok": False,
-                "error": (
-                    f"Maximum of {context.max_simulations} optimization simulations reached. "
-                    "Choose an army from the results you already have."
-                ),
-            }
+        prepared, prepare_error = _prepare_optimizer_army(army_a, context)
+        if prepare_error is not None:
+            return prepare_error
+        army_a = prepared
     result = simulate_battle(army_a, army_b)
     if context.mode == "optimizer":
         context.simulated_signatures.add(_composition_signature(army_a))
@@ -285,6 +272,105 @@ def _as_army(data: ArmyToolInput, budget: int, name: str) -> tuple[Army | None, 
         "spellId": data.spell_id,
     }
     return interpret_army(payload, budget=budget, name=name)
+
+
+def _prepare_optimizer_army(army: Army, context: AgentContext) -> tuple[Army, dict | None]:
+    """Keep the first simulation identical to the current army. Fit later revisions to the budget."""
+    if context.simulation_count == 0:
+        if context.baseline_army is not None and not _same_army(army, context.baseline_army):
+            return army, {
+                "ok": False,
+                "error": (
+                    "The first simulation must use the current Army A unchanged. "
+                    "Pass that army as Army A, then revise it after reading the result."
+                ),
+            }
+        return army, None
+
+    if _composition_signature(army) in context.simulated_signatures:
+        return army, {
+            "ok": False,
+            "error": (
+                "This Army A composition was already simulated. "
+                "Change the units, quantities, or spell before simulating again."
+            ),
+        }
+    fitted, errors = _fit_revision(army, context)
+    if fitted is None:
+        return army, {"ok": False, "error": "The revised army could not be fitted to the budget.", "details": errors}
+    signature = _composition_signature(fitted)
+    if signature in context.simulated_signatures or _too_similar(fitted, context.candidates, context.budget):
+        return fitted, {
+            "ok": False,
+            "error": (
+                "This Army A composition was already simulated or is too close to one. "
+                "Change the unit types, spell, or quantities by a meaningful amount."
+            ),
+        }
+    if context.max_simulations is not None and context.simulation_count >= context.max_simulations:
+        return fitted, {
+            "ok": False,
+            "error": (
+                f"Maximum of {context.max_simulations} optimization simulations reached. "
+                "Choose an army from the results you already have."
+            ),
+        }
+    return fitted, None
+
+
+def _fit_revision(army: Army, context: AgentContext) -> tuple[Army | None, list[str]]:
+    from agent.budget_fit import fit_proposal
+    from models.agent import ArmyBuildOutput
+    from models.army import ArmyUnit
+
+    proposal = ArmyBuildOutput.model_validate(
+        {
+            "faction": army.faction,
+            "units": [
+                {"unitId": unit.unit_id, "quantity": unit.quantity}
+                for unit in army.units
+                if unit.quantity > 0
+            ],
+            "spellId": army.spell_id,
+            "totalPoints": army_point_cost(army),
+            "strategy": context.user_strategy.strip() or "A revised army.",
+        }
+    )
+    fitted = fit_proposal(
+        proposal,
+        budget=context.budget,
+        faction=army.faction,
+        user_strategy=context.user_strategy,
+        enemy=context.enemy,
+    )
+    if fitted.army is None:
+        return None, fitted.errors
+    revised = Army(
+        faction=fitted.army.faction,
+        units=[
+            ArmyUnit(unit_id=unit.unit_id, quantity=unit.quantity)
+            for unit in fitted.army.units
+            if unit.quantity > 0
+        ],
+        spell_id=fitted.army.spell_id,
+        budget=context.budget,
+        name="Army A",
+    )
+    return revised, []
+
+
+def _too_similar(candidate: Army, previous: list, budget: int) -> bool:
+    candidate_units = {unit.unit_id: unit.quantity for unit in candidate.units if unit.quantity > 0}
+    candidate_cost = army_point_cost(candidate)
+    for prior in previous:
+        prior_units = {unit.unit_id: unit.quantity for unit in prior.army.units if unit.quantity > 0}
+        if set(candidate_units) != set(prior_units) or candidate.spell_id != prior.army.spell_id:
+            continue
+        quantity_delta = sum(abs(candidate_units[unit_id] - prior_units[unit_id]) for unit_id in candidate_units)
+        cost_delta = abs(candidate_cost - army_point_cost(prior.army))
+        if quantity_delta <= 1 or cost_delta < max(10, budget // 20):
+            return True
+    return False
 
 
 def _composition_signature(army: Army) -> tuple:

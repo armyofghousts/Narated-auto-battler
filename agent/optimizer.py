@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
-from agent.budget_fit import describe_army, strategy_matches_army
+from agent.budget_fit import describe_army, fit_proposal, parse_restrictions, strategy_matches_army
 from agent.builder import _army_input, _validate_built_army
 from agent.client import OllamaClient
 from agent.context import AgentContext, SimulationCandidate
@@ -37,6 +37,8 @@ def optimize_army(
         faction=army.faction,
         enemy=enemy,
         allow_enemy=True,
+        baseline_army=army,
+        user_strategy=strategy,
         max_simulations=limit,
     )
     user = "\n".join(
@@ -52,8 +54,17 @@ def optimize_army(
     )
 
     def validate(output: ArmyBuildOutput) -> list[str]:
-        if context.simulation_count < 1:
-            return ["Simulate the army at least once before returning it."]
+        required = _required_simulations(context)
+        if context.simulation_count < required:
+            return [
+                (
+                    f"Complete {required} simulations before the final answer. "
+                    f"Completed simulations: {context.simulation_count}. "
+                    "The first simulation is the current Army A. "
+                    "Each later simulation must be a meaningfully different composition based on the battle results. "
+                    "A Decisive Victory does not end the search while simulations remain."
+                )
+            ]
         return _validate_built_army(output, army.faction, budget)
 
     output: ArmyBuildOutput | None = None
@@ -99,6 +110,78 @@ def optimize_army(
         "terminationReason": trace.termination_reason,
         "trace": trace,
     }
+
+
+def _required_simulations(context: AgentContext) -> int:
+    limit = context.max_simulations if context.max_simulations is not None else 1
+    target = min(3, max(1, limit))
+    if target == 1 or context.baseline_army is None:
+        return 1
+    if _has_alternative(context.baseline_army, context.budget, context.user_strategy):
+        return target
+    return 1
+
+
+def _has_alternative(baseline: Army, budget: int, strategy: str) -> bool:
+    """True when the roster and the user's restrictions allow another legal composition."""
+    from simulation.catalog import get_catalog
+
+    catalog = get_catalog()
+    roster = catalog.units_for(baseline.faction)
+    restrictions = parse_restrictions(strategy or "", roster)
+    quantities = {unit.unit_id: unit.quantity for unit in baseline.units if unit.quantity > 0}
+    baseline_key = (
+        baseline.faction,
+        baseline.spell_id,
+        tuple(sorted(quantities.items())),
+    )
+    trials: list[dict[str, int]] = []
+    for unit_id, quantity in quantities.items():
+        spec = catalog.unit(unit_id)
+        if spec is None or spec.is_mage:
+            continue
+        trial = dict(quantities)
+        trial[unit_id] = quantity + 5
+        trials.append(trial)
+    for unit in roster:
+        if unit.id in restrictions.forbidden:
+            continue
+        if restrictions.exclusive and unit.id not in restrictions.only:
+            continue
+        if unit.is_mage and any(
+            (catalog.unit(unit_id).is_mage if catalog.unit(unit_id) else False) for unit_id in quantities
+        ):
+            continue
+        trial = dict(quantities)
+        trial[unit.id] = 1 if unit.is_mage else trial.get(unit.id, 0) + 1
+        trials.append(trial)
+    for trial in trials:
+        proposal = ArmyBuildOutput.model_validate(
+            {
+                "faction": baseline.faction,
+                "units": [{"unitId": unit_id, "quantity": quantity} for unit_id, quantity in trial.items()],
+                "spellId": baseline.spell_id,
+                "totalPoints": 1,
+                "strategy": strategy.strip() or "An alternative army.",
+            }
+        )
+        fitted = fit_proposal(
+            proposal,
+            budget=budget,
+            faction=baseline.faction,
+            user_strategy=strategy,
+            enemy=None,
+        )
+        if fitted.army is None:
+            continue
+        key = (
+            fitted.army.faction,
+            fitted.army.spell_id,
+            tuple(sorted((unit.unit_id, unit.quantity) for unit in fitted.army.units if unit.quantity > 0)),
+        )
+        if key != baseline_key:
+            return True
+    return False
 
 
 def _rank_key(candidate: SimulationCandidate) -> tuple:
