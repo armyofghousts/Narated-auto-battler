@@ -49,7 +49,7 @@ def get_settings() -> Settings:
         ollama_host=host,
         ollama_model=model,
         agent_max_steps=_int_env("AGENT_MAX_STEPS", 20),
-        max_optimization_simulations=_int_env("MAX_OPTIMIZATION_SIMULATIONS", 5),
+        max_optimization_simulations=_int_env("MAX_OPTIMIZATION_SIMULATIONS", 3),
         max_battle_rounds=_int_env("MAX_BATTLE_ROUNDS", 500),
         ollama_timeout_seconds=float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "120")),
         ollama_num_ctx=_int_env("OLLAMA_NUM_CTX", 16384),

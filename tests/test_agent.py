@@ -209,6 +209,237 @@ def test_builder_refuses_enemy_simulation_without_permission():
     assert "not permitted" in result["error"]
 
 
+def test_builder_requires_modifiers_and_fills_the_budget():
+    from agent.builder import generate_army
+
+    client = ScriptedClient(
+        [
+            _final_empire(quantity=20, points=200),
+            ModelResponse(content="", tool_calls=[ToolCall("get_combat_modifiers", {})]),
+            _final_empire(quantity=20, points=200),
+        ]
+    )
+    output, trace = generate_army(
+        faction="The Empire",
+        budget=200,
+        strategy="Use only Swordsmen.",
+        client=client,
+        max_steps=6,
+    )
+    assert any("get_combat_modifiers" in error for error in trace.steps[0].validation_errors)
+    assert output.total_points == 200
+    assert trace.termination_reason == "success"
+    assert "Use only Swordsmen." in client.calls[0]["messages"][1]["content"]
+
+
+def test_builder_fits_an_under_budget_army_without_another_model_revision():
+    from agent.builder import generate_army
+
+    client = ScriptedClient(
+        [
+            ModelResponse(content="", tool_calls=[ToolCall("get_combat_modifiers", {})]),
+            _final_empire(quantity=10, points=100, strategy="A line of Swordsmen."),
+        ]
+    )
+    output, trace = generate_army(faction="The Empire", budget=200, client=client, max_steps=8)
+    assert output.total_points == 200
+    assert [(unit.unit_id, unit.quantity) for unit in output.units] == [("empire_swordsmen", 20)]
+    assert "20 Swordsmen" in output.strategy
+    assert "200 of 200" in output.strategy
+    assert not any("under 95%" in error for step in trace.steps for error in step.validation_errors)
+    assert trace.termination_reason == "success"
+
+
+def test_builder_reduces_an_over_budget_army_and_describes_the_result():
+    from agent.builder import generate_army
+
+    client = ScriptedClient(
+        [
+            ModelResponse(content="", tool_calls=[ToolCall("get_combat_modifiers", {})]),
+            _final_empire(quantity=40, points=400, strategy="40 Swordsmen."),
+        ]
+    )
+    output, _trace = generate_army(
+        faction="The Empire",
+        budget=200,
+        strategy="Use only Swordsmen.",
+        client=client,
+        max_steps=4,
+    )
+    assert output.total_points == 200
+    assert [(unit.unit_id, unit.quantity) for unit in output.units] == [("empire_swordsmen", 20)]
+    assert "20 Swordsmen" in output.strategy
+    assert "40 Swordsmen" not in output.strategy
+
+
+def test_builder_returns_a_fitted_candidate_when_steps_run_out():
+    from agent.builder import generate_army
+
+    client = ScriptedClient(
+        [
+            _final_empire(quantity=10, points=100),
+            ModelResponse(content="", tool_calls=[ToolCall("get_combat_modifiers", {})]),
+            ModelResponse(content="", tool_calls=[ToolCall("get_units", arguments={"faction": "The Empire"})]),
+        ]
+    )
+    output, trace = generate_army(faction="The Empire", budget=200, client=client, max_steps=3)
+    assert trace.termination_reason == "max_steps"
+    assert output.total_points == 200
+    assert output.units[0].quantity == 20
+    assert "20 Swordsmen" in output.strategy
+
+
+def test_builder_does_not_repeat_an_unchanged_invalid_composition():
+    from agent.builder import generate_army
+
+    invalid = ModelResponse(
+        content=json.dumps(
+            {
+                "faction": "The Empire",
+                "units": [{"unitId": "not_a_unit", "quantity": 4}],
+                "spellId": None,
+                "totalPoints": 40,
+                "strategy": "Broken.",
+            }
+        )
+    )
+    client = ScriptedClient(
+        [
+            _final_empire(quantity=10, points=100),
+            ModelResponse(content="", tool_calls=[ToolCall("get_combat_modifiers", {})]),
+            invalid,
+            invalid,
+        ]
+    )
+    output, trace = generate_army(faction="The Empire", budget=200, client=client, max_steps=8)
+    assert output.total_points == 200
+    assert output.units[0].unit_id == "empire_swordsmen"
+    assert "20 Swordsmen" in output.strategy
+    unknown_errors = [
+        error
+        for step in trace.steps
+        for error in step.validation_errors
+        if "Unknown unit" in error
+    ]
+    assert len(unknown_errors) == 1
+    assert trace.steps[-1].validation_errors == []
+    assert trace.termination_reason == "success"
+
+
+def test_builder_requires_spells_before_a_spell_is_selected():
+    from agent.builder import generate_army
+
+    def with_spell():
+        return ModelResponse(
+            content=json.dumps(
+                {
+                    "faction": "The Empire",
+                    "units": [
+                        {"unitId": "empire_battle_wizard", "quantity": 1},
+                        {"unitId": "empire_swordsmen", "quantity": 10},
+                    ],
+                    "spellId": "glittering_robe",
+                    "totalPoints": 200,
+                    "strategy": "A wizard behind swordsmen.",
+                }
+            )
+        )
+
+    client = ScriptedClient(
+        [
+            ModelResponse(content="", tool_calls=[ToolCall("get_combat_modifiers", {})]),
+            with_spell(),
+            ModelResponse(content="", tool_calls=[ToolCall("get_spells", {"faction": "The Empire"})]),
+            with_spell(),
+        ]
+    )
+    output, trace = generate_army(faction="The Empire", budget=200, client=client, max_steps=8)
+    assert any("get_spells" in error for error in trace.steps[1].validation_errors)
+    assert output.spell_id == "glittering_robe"
+    assert output.total_points == 200
+
+
+def test_builder_does_not_reveal_a_hidden_enemy():
+    from agent.builder import generate_army
+
+    client = ScriptedClient(
+        [
+            ModelResponse(content="", tool_calls=[ToolCall("get_combat_modifiers", {})]),
+            _final_empire(quantity=20, points=200),
+        ]
+    )
+    enemy = army("Greenskins", [("greenskins_goblins", 10)], budget=200)
+    generate_army(
+        faction="The Empire",
+        budget=200,
+        enemy=enemy,
+        allow_enemy=False,
+        client=client,
+        max_steps=4,
+    )
+    user = client.calls[0]["messages"][1]["content"]
+    assert "not available" in user
+    assert "greenskins_goblins" not in user
+
+
+def test_optimizer_rejects_a_repeated_composition():
+    enemy = {"faction": "Greenskins", "units": [{"unitId": "greenskins_goblins", "quantity": 1}]}
+    first = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 10}]}
+    second = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 12}]}
+    third = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 15}]}
+    client = ScriptedClient(
+        [
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": first, "armyB": enemy})]),
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": first, "armyB": enemy})]),
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": second, "armyB": enemy})]),
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": third, "armyB": enemy})]),
+            _final_empire(quantity=15, points=150),
+        ]
+    )
+    result = optimize_army(
+        army=army("The Empire", [("empire_swordsmen", 10)], budget=200),
+        enemy=army("Greenskins", [("greenskins_goblins", 1)], budget=200),
+        budget=200,
+        client=client,
+        max_simulations=3,
+        max_steps=8,
+    )
+    duplicate = result["trace"].steps[1].tool_calls[0]["result"]
+    assert duplicate["ok"] is False
+    assert "already simulated" in duplicate["error"]
+    assert result["simulationsPerformed"] == 3
+
+
+def test_optimizer_can_stop_before_the_simulation_cap():
+    enemy = {"faction": "Greenskins", "units": [{"unitId": "greenskins_goblins", "quantity": 1}]}
+    first = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 10}]}
+    second = {"faction": "The Empire", "units": [{"unitId": "empire_swordsmen", "quantity": 12}]}
+    third = {"faction": "The Empire", "units": [{"unitId": "empire_spearmen", "quantity": 10}]}
+    client = ScriptedClient(
+        [
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": first, "armyB": enemy})]),
+            _final_empire(quantity=10, points=100, strategy="Stop after the first win."),
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": second, "armyB": enemy})]),
+            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": third, "armyB": enemy})]),
+            _final_empire(quantity=10, points=100, strategy="Reviewed three results."),
+        ]
+    )
+    result = optimize_army(
+        army=army("The Empire", [("empire_swordsmen", 10)], budget=200),
+        enemy=army("Greenskins", [("greenskins_goblins", 1)], budget=200),
+        budget=200,
+        client=client,
+        max_simulations=3,
+        max_steps=8,
+    )
+    assert result["simulationsPerformed"] == 1
+    assert result["selectedIndex"] == 1
+    assert result["army"]["units"] == [{"unitId": "empire_swordsmen", "quantity": 10}]
+    assert "10 Swordsmen" in result["explanation"]
+    assert "Stop after the first win." in result["explanation"]
+    assert result["terminationReason"] == "success"
+
+
 def test_string_tool_arguments_are_parsed():
     context = AgentContext(mode="builder", budget=200, faction="The Empire")
     result = execute_tool("get_spells", '{"faction": "High Elves"}', context)
@@ -216,7 +447,7 @@ def test_string_tool_arguments_are_parsed():
     assert len(result["spells"]) == 3
 
 
-def test_optimizer_enforces_five_simulations_and_python_ranking():
+def test_optimizer_enforces_three_simulations_and_python_ranking():
     enemy = {
         "faction": "Greenskins",
         "units": [{"unitId": "greenskins_goblins", "quantity": 10}],
@@ -229,31 +460,37 @@ def test_optimizer_enforces_five_simulations_and_python_ranking():
         "faction": "The Empire",
         "units": [{"unitId": "empire_swordsmen", "quantity": 30}],
     }
+    middle = {
+        "faction": "The Empire",
+        "units": [{"unitId": "empire_swordsmen", "quantity": 20}],
+    }
+    extra = {
+        "faction": "The Empire",
+        "units": [{"unitId": "empire_swordsmen", "quantity": 15}],
+    }
     responses = [
         ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": weak, "armyB": enemy})]),
         ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": strong, "armyB": enemy})]),
+        ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": middle, "armyB": enemy})]),
+        ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": extra, "armyB": enemy})]),
+        _final_empire(quantity=10, points=100, strategy="Keep the smaller line."),
     ]
-    for _ in range(4):
-        responses.append(
-            ModelResponse(content="", tool_calls=[ToolCall("simulate_battle", {"armyA": strong, "armyB": enemy})])
-        )
-    responses.append(_final_empire(quantity=10, points=100, strategy="Keep the smaller line."))
     client = ScriptedClient(responses)
     result = optimize_army(
         army=army("The Empire", [("empire_swordsmen", 10)], budget=500),
         enemy=army("Greenskins", [("greenskins_goblins", 10)], budget=500),
         budget=500,
         client=client,
-        max_simulations=5,
+        max_simulations=3,
         max_steps=12,
     )
-    assert result["simulationsPerformed"] == 5
+    assert result["simulationsPerformed"] == 3
     assert result["selectedIndex"] == 2
     assert result["army"]["units"] == [{"unitId": "empire_swordsmen", "quantity": 30}]
     assert result["army"]["totalPoints"] == 300
     rejected = [step for step in result["trace"].steps if step.tool_calls and step.tool_calls[0]["result"]["ok"] is False]
     assert rejected
-    assert "Maximum of 5" in rejected[-1].tool_calls[0]["result"]["error"]
+    assert "Maximum of 3" in rejected[-1].tool_calls[0]["result"]["error"]
     assert "highest-ranked" in result["explanation"]
 
 
@@ -279,7 +516,7 @@ def test_optimizer_ignores_a_simulation_that_changes_the_enemy():
         enemy=army("Greenskins", [("greenskins_goblins", 10)], budget=200),
         budget=200,
         client=client,
-        max_simulations=5,
+        max_simulations=1,
     )
     assert result["simulationsPerformed"] == 1
     assert result["trace"].steps[0].tool_calls[0]["result"]["ok"] is False
@@ -365,7 +602,7 @@ def test_optimizer_returns_candidates_when_steps_run_out():
         budget=200,
         client=client,
         max_steps=2,
-        max_simulations=5,
+        max_simulations=3,
     )
     assert result["terminationReason"] == "max_steps"
     assert result["simulationsPerformed"] == 1

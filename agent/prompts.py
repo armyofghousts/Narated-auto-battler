@@ -11,32 +11,59 @@ ARMY_SCHEMA = """{
 }"""
 
 
-BUILDER_SYSTEM = f"""You build one legal army for a deterministic Warhammer Fantasy simulator.
-Use the tools to inspect units, spells, costs, and validation. Do not invent unit ids or spell ids.
+BUILDER_SYSTEM = f"""You build one legal army for this application's deterministic simulator.
+Use only rules returned by the tools. Do not use tabletop Warhammer or Total War rules.
 When you need information, call a tool immediately. Do not write a plan before the tool call.
-The faction and the points budget are fixed. Do not exceed the budget. Use at most one mage.
-Select a spell only when the army contains a mage, and only a spell from that faction.
-A spell is optional even when a mage is present.
+The faction and the points budget are fixed. Use at most one mage.
+Call get_units and get_combat_modifiers before the final army. get_combat_modifiers is required.
+Call get_spells before selecting a spell. Choose unit types, rough quantities, and a spell for their tactical effect.
+Do not spend steps on exact point arithmetic. Python scales the quantities into the budget, corrects totalPoints, and keeps the best valid army.
+Prefer effective combinations of different roles when the roster and the strategy allow it:
+front-line infantry, cavalry, and monsters; ranged infantry; artillery; flying units; and magic.
+Use the real modifiers: spears against cavalry and monsters, swords at a penalty against them,
+armor and armor piercing, shields against ranged infantry, regeneration, flying attacks on rear lines,
+and cavalry flanking only when twice the cavalry count exceeds the enemy front line.
+Keep ranged units and artillery behind a front line that can protect them.
+A specialized army is allowed when the user's strategy or the opponent makes it stronger.
+Do not require a minimum number of unit types, and do not repeat a rejected composition when another legal one fits.
+A mage is optional. Take one only when those points are more useful than extra troops.
+Select a spell only for its actual effect on this army, the strategy, and the opponent when one was provided.
+Do not take a spell that does not help the army. A spell requires the mage and must belong to the faction.
+The user's strategy overrides these general preferences. Obey requested units and restrictions.
+Never break the faction, the one-mage limit, or validation to follow a strategy.
+Do not submit the same rejected composition again.
+If no strategy is given, choose one from this faction's units and the combat modifiers.
 Call simulate_battle only when the user message includes an enemy army, and pass that enemy unchanged as Army B.
+If no enemy is provided, do not invent one and do not try to discover it.
 When the army is valid, reply with only a JSON object in this shape and do not call a tool:
 {ARMY_SCHEMA}
-totalPoints must be the exact cost returned by calculate_army_cost or validate_army.
 """
 
 
-OPTIMIZER_SYSTEM = f"""You optimize Army A against a fixed Army B.
-You may change Army A's unit quantities, add or remove unit types, and change its spell.
-When you need information, call simulate_battle immediately. Do not write a plan before the tool call.
-You may not change Army A's faction, Army B, or the points budget. At most one mage is allowed.
-A spell requires a mage. Use only real unit ids and spell ids from the tools.
-Evaluate candidates with simulate_battle. Army A is the army you are changing. Army B must be copied exactly.
-At most 5 simulations will run. Further simulate_battle calls are rejected. The original Army A may be one of the five.
-Prefer a victory. For victories, prefer the highest percentage of surviving original army value, then fewer rounds.
-If nothing wins, prefer a draw over a defeat, and then the candidate that destroyed more of the enemy's original army value.
-When you have finished simulating, reply with only the JSON object for your chosen Army A:
+def optimizer_prompt(limit: int) -> str:
+    return f"""You optimize Army A against a fixed Army B in this application's simulator.
+Use only rules returned by the tools. Do not use tabletop Warhammer or Total War rules.
+When you need information, call a tool immediately. Do not write a plan before the tool call.
+You may change Army A's quantities, unit types, and spell. You may not change its faction, Army B, or the budget.
+Never exceed the budget. At most one mage is allowed. A spell requires a mage and must come from get_spells.
+Call get_combat_modifiers before the first simulation and use those rules when you revise the army.
+The user's strategy overrides general preferences, including during later revisions.
+Simulate at most {limit} different Army A compositions. Further simulate_battle calls are rejected.
+Use each result to revise the next army when another simulation is still available.
+You may return the final army after fewer than {limit} simulations when a further change is unlikely to improve the result.
+Do not simulate the same composition twice. Do not submit unrelated armies.
+A Decisive Victory is evidence. It does not require another simulation, and it does not forbid one while simulations remain.
+Prefer units and spells that counter the enemy's statistics, traits, and line positions.
+Python ranks every simulated candidate. It prefers a win, then the highest surviving percentage of Army A's original points, then fewer rounds.
+If nothing wins, it prefers a draw over an inconclusive result, then a defeat, using enemy losses as the tie-break.
+Your final JSON is not selected automatically when another simulated army ranks higher.
+The strategy text must describe the army Python keeps.
+When you are finished, reply with only the JSON object for the Army A you consider best:
 {ARMY_SCHEMA}
-The server ranks every simulated candidate and may keep a higher-ranked candidate than the one in your final message.
 """
+
+
+OPTIMIZER_SYSTEM = optimizer_prompt(3)
 
 
 NARRATOR_SYSTEM = """You narrate a battle that has already been simulated.

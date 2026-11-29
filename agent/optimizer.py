@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
+from agent.budget_fit import describe_army, strategy_matches_army
 from agent.builder import _army_input, _validate_built_army
 from agent.client import OllamaClient
 from agent.context import AgentContext, SimulationCandidate
 from agent.loop import AgentRunError, run_agent
-from agent.prompts import OPTIMIZER_SYSTEM
+from agent.prompts import optimizer_prompt
 from models.agent import ArmyBuildOutput, AgentTrace
 from models.army import Army
 from serialization import to_public
@@ -51,19 +52,15 @@ def optimize_army(
     )
 
     def validate(output: ArmyBuildOutput) -> list[str]:
-        errors = []
         if context.simulation_count < 1:
-            errors.append(
-                f"Call simulate_battle at least once before the final answer. The limit is {limit}."
-            )
-        errors.extend(_validate_built_army(output, army.faction, budget))
-        return errors
+            return ["Simulate the army at least once before returning it."]
+        return _validate_built_army(output, army.faction, budget)
 
     output: ArmyBuildOutput | None = None
     try:
         output, trace = run_agent(
             task="army_optimizer",
-            system_prompt=OPTIMIZER_SYSTEM,
+            system_prompt=optimizer_prompt(limit),
             user_prompt=user,
             output_model=ArmyBuildOutput,
             context=context,
@@ -90,7 +87,7 @@ def optimize_army(
 
     ranked = sorted(context.candidates, key=_rank_key, reverse=True)
     best = ranked[0]
-    explanation = _explanation(output, best, trace)
+    explanation = _explanation(output, best, trace, budget)
     trace.simulation_count = context.simulation_count
     trace.final_output = to_public(_public_army(best.army, explanation))
     return {
@@ -132,21 +129,39 @@ def _loss_percentage(initial: int, surviving: int) -> Decimal:
     return (D(initial - surviving) / D(initial)) * D(100)
 
 
-def _explanation(output: ArmyBuildOutput | None, best: SimulationCandidate, trace: AgentTrace) -> str:
+def _explanation(
+    output: ArmyBuildOutput | None,
+    best: SimulationCandidate,
+    trace: AgentTrace,
+    budget: int,
+) -> str:
+    factual = describe_army(
+        faction=best.army.faction,
+        units=[(unit.unit_id, unit.quantity) for unit in best.army.units if unit.quantity > 0],
+        spell_id=best.army.spell_id,
+        budget=budget,
+        cost=army_point_cost(best.army),
+    )
+    limit_note = (
+        " The agent reached its step limit after these simulations."
+        if trace.termination_reason == "max_steps"
+        else ""
+    )
     if output is None:
         return (
-            "The agent stopped before a final message. "
-            "This army is the highest-ranked simulated candidate."
+            f"{factual} The agent stopped before a final message. "
+            "This is the highest-ranked simulated candidate."
+            f"{limit_note}"
         )
-    text = output.strategy.strip()
-    if not _same_output(output, best.army):
-        text = (
-            f"{text} The army returned here is the highest-ranked simulated candidate, "
-            "chosen by the deterministic ranking."
-        ).strip()
-    if trace.termination_reason == "max_steps":
-        text = f"{text} The agent reached its step limit after these simulations."
-    return text
+    if _same_output(output, best.army) and strategy_matches_army(output.strategy, output, best.army.faction):
+        extra = output.strategy.strip()
+        if extra and extra not in factual:
+            return f"{factual} {extra}{limit_note}"
+        return factual + limit_note
+    return (
+        f"{factual} This is the highest-ranked simulated candidate, "
+        f"chosen by the deterministic ranking.{limit_note}"
+    )
 
 
 def _same_output(output: ArmyBuildOutput, army: Army) -> bool:

@@ -93,11 +93,6 @@ function renderShell(side) {
         <select id="faction-${side}"></select>
       </label>
     </div>
-    <fieldset class="mode-choice">
-      <legend>Creation</legend>
-      <label><input type="radio" name="mode-${side}" value="manual" checked> Manual creation</label>
-      <label><input type="radio" name="mode-${side}" value="ai"> AI-assisted creation</label>
-    </fieldset>
     <div class="meter-block">
       <p id="cost-${side}" class="cost-line"></p>
       <div class="points-meter" aria-hidden="true"><span id="meter-${side}"></span></div>
@@ -116,7 +111,6 @@ function renderShell(side) {
           <col class="col-attack">
           <col class="col-defense">
           <col class="col-health">
-          <col class="col-line">
           <col class="col-traits">
           <col class="col-qty">
         </colgroup>
@@ -128,7 +122,6 @@ function renderShell(side) {
             <th class="num">Attack</th>
             <th class="num">Defense</th>
             <th class="num">Health</th>
-            <th class="num">Line</th>
             <th>Traits</th>
             <th class="num">Quantity</th>
           </tr>
@@ -190,7 +183,6 @@ function fillRows(side) {
     addCell(row, unit.attack, "num");
     addCell(row, unit.defense, "num");
     addCell(row, unit.health, "num");
-    addCell(row, `Line ${unit.line}`, "num");
     addCell(row, traitText(unit.types), "traits");
     const quantityCell = document.createElement("td");
     const input = document.createElement("input");
@@ -486,10 +478,6 @@ function wireQuantities(side) {
 }
 
 function applyMode(side) {
-  const modeInput = document.querySelector(`input[name="mode-${side}"][value="${sideInfo(side).mode}"]`);
-  if (modeInput) {
-    modeInput.checked = true;
-  }
   document.getElementById(`permit-${side}`).checked = sideInfo(side).allowEnemyInfo;
   const faction = document.getElementById(`faction-${side}`);
   if (sideInfo(side).faction) {
@@ -564,15 +552,6 @@ function bind(side) {
     } catch (error) {
       document.getElementById("builder-error").textContent = errorText(error);
     }
-  });
-  document.querySelectorAll(`input[name="mode-${side}"]`).forEach((input) => {
-    input.addEventListener("change", () => {
-      if (!input.checked) {
-        return;
-      }
-      sideInfo(side).mode = input.value;
-      saveSetup();
-    });
   });
   document.getElementById(`spell-${side}`).addEventListener("change", () => validate(side));
   document.getElementById(`strategy-${side}`).addEventListener("input", () => saveArmy(side));

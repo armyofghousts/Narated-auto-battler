@@ -25,3 +25,10 @@ class AgentContext:
     max_simulations: int | None = None
     simulation_count: int = 0
     candidates: list[SimulationCandidate] = field(default_factory=list)
+    modifiers_loaded: bool = False
+    spells_loaded: bool = False
+    best_army: object | None = None
+    best_key: tuple = ()
+    proposal_index: int = 0
+    rejected_signatures: set[tuple] = field(default_factory=set)
+    simulated_signatures: set[tuple] = field(default_factory=set)

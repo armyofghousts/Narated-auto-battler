@@ -3,7 +3,7 @@
   "model": "qwen3:8b",
   "contextLimit": 16384,
   "terminationReason": "success",
-  "elapsedSeconds": 16.289,
+  "elapsedSeconds": 37.647,
   "notes": [
     "Live diagnostics enabled. Agent chooses every tool call.",
     "Configured Ollama num_ctx=16384."
@@ -11,16 +11,16 @@
   "steps": [
     {
       "step": 1,
-      "llmDurationMs": 2614.8,
-      "promptTokens": 970,
+      "llmDurationMs": 8252.5,
+      "promptTokens": 1335,
       "completionTokens": 21,
-      "estimatedMessageTokens": 315,
+      "estimatedMessageTokens": 755,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 1058,
+      "estimatedTotalInputTokens": 1498,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_yixd8f7y\", \"function\": {\"index\": 0, \"name\": \"get_units\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_eh3szyhs\", \"function\": {\"index\": 0, \"name\": \"get_units\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
       "parsedToolCalls": [
         {
           "name": "get_units",
@@ -176,16 +176,102 @@
     },
     {
       "step": 2,
-      "llmDurationMs": 2527.4,
-      "promptTokens": 1683,
-      "completionTokens": 21,
-      "estimatedMessageTokens": 838,
+      "llmDurationMs": 2627.7,
+      "promptTokens": 2048,
+      "completionTokens": 19,
+      "estimatedMessageTokens": 1278,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 1581,
+      "estimatedTotalInputTokens": 2021,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_4ymdjapb\", \"function\": {\"index\": 0, \"name\": \"get_spells\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_w2szncte\", \"function\": {\"index\": 0, \"name\": \"get_combat_modifiers\", \"arguments\": {}}}]}",
+      "parsedToolCalls": [
+        {
+          "name": "get_combat_modifiers",
+          "arguments": {}
+        }
+      ],
+      "toolResults": [
+        {
+          "name": "get_combat_modifiers",
+          "result": {
+            "ok": true,
+            "combatModifiers": {
+              "minimumBaseDamage": 1,
+              "values": {
+                "swordInfantryVersusCavalryOrMonster": 0.75,
+                "spearInfantryVersusCavalryOrMonster": 1.5,
+                "monsterDamageMultiplier": 1,
+                "shieldedIncomingRangedInfantry": 0.5,
+                "armoredIncomingNormal": 0.5,
+                "fanaticismDamage": 1.25,
+                "regenerationPerGroup": 50,
+                "cavalryFlankShare": 0.5
+              },
+              "damageFormula": "Damage = max(1, Attack - Effective Defense) x Attacker Count x Target Share x Damage Modifiers. Units with zero attack deal no normal damage. The minimum of 1 is applied before percentage modifiers. Final damage may be below 1. Direct magical damage does not use this formula.",
+              "targeting": {
+                "distribution": "Target share = target group current health / total current health of the eligible groups. Attacks are not distributed by model count.",
+                "lines": {
+                  "1": "Infantry, cavalry, and monsters.",
+                  "2": "Ranged infantry.",
+                  "3": "Artillery and mages."
+                },
+                "melee": "Normal infantry and ground monsters attack the enemy front line, and only while they themselves occupy the friendly front line.",
+                "rangedInfantry": "Ranged infantry attack the enemy front line from any friendly line, including after they advance into the front line.",
+                "lothernSeaGuard": "In line 2 or 3, Lothern Sea Guard attack as ranged infantry. In line 1 they attack as spear infantry. They never attack twice. Only the active role's offensive modifiers apply.",
+                "cavalry": "Cavalry attack the enemy front line. Flanking activates when 2 x friendly cavalry count > enemy frontline count. Flanking splits attacks 50/50 between enemy lines 1 and 2. If line 2 is empty, 100% goes to line 1.",
+                "artillery": "Artillery attacks enemy lines 1 and 2 combined, split by group health. Artillery cannot target line 3.",
+                "flying": "Flying units attack enemy lines 2 and 3, split by group health. If both rear lines are empty, they attack line 1. They do not need the cavalry flanking condition.",
+                "advancement": "When line 1 is empty, later lines move forward until line 1 is occupied or the army is destroyed. Normalize before the first round and after each round. Units keep their abilities when they advance."
+              },
+              "traits": {
+                "sword_infantry": "Deals 75% damage against cavalry and monsters.",
+                "spear_infantry": "Deals 150% damage against cavalry and monsters.",
+                "monster": "Uses a 1.0 damage multiplier and gains no extra bonus against sword infantry.",
+                "shielded": "Incoming ranged infantry damage is multiplied by 0.5. Artillery, melee, and magical damage are not reduced.",
+                "armored": "Incoming normal damage is multiplied by 0.5.",
+                "armor_piercing": "Ignores the armored damage reduction. It does not ignore base defense or shields.",
+                "fanaticism": "Damage is multiplied by 1.25 when another living unit type shares the same friendly line. Another group of the same unit type does not count.",
+                "cavalry": "May flank. See the cavalry targeting rule.",
+                "artillery": "Uses artillery targeting.",
+                "ranged_infantry": "Can attack the enemy front line from a rear line.",
+                "flying": "Uses flying targeting.",
+                "regeneration": "After casualties and Phoenix rebirth, each surviving group restores 50 health, capped at surviving count x health per unit. Destroyed groups do not regenerate.",
+                "flame_rebirth": "Each Flamespyre Phoenix revives once at full health. Excess damage carries over. A consumed rebirth cannot be restored by healing. The two internal subgroups are shown as one group.",
+                "mage": "Enables the selected spell and deals no normal attack damage."
+              },
+              "stacking": "Multiply applicable modifiers. Identical traits do not stack. Direct magical damage ignores armor, shields, damage reduction, and offensive bonuses.",
+              "resolutionNotes": [
+                "Phoenix damage is applied to phoenixes that still have rebirth first. Slain phoenixes return at full health in the consumed-rebirth pool, and excess damage continues.",
+                "Summoned Chaos Warhounds use a separate health pool and absorb damage before purchased Warhounds. Victory value counts only purchased survivors.",
+                "Foot of Gork ties break by lowest line number, then ascending unit id.",
+                "Final damage packets are stored at 8 decimal places so casualty thresholds stay stable. Displayed values and unit counts are the only rounded results.",
+                "A round in which neither army can deal damage or change the battle state ends immediately as a draw."
+              ]
+            }
+          }
+        }
+      ],
+      "repeatedToolCalls": [],
+      "armyValidationErrors": [],
+      "finalResponseParsingErrors": [],
+      "terminationCondition": "tool_calls",
+      "doneReason": "stop",
+      "messageCount": 4
+    },
+    {
+      "step": 3,
+      "llmDurationMs": 2670.9,
+      "promptTokens": 3113,
+      "completionTokens": 21,
+      "estimatedMessageTokens": 2444,
+      "estimatedToolsTokens": 743,
+      "estimatedTotalInputTokens": 3187,
+      "contextLimit": 16384,
+      "contextTruncationSuspected": false,
+      "truncationNotes": [],
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_gx6o12oc\", \"function\": {\"index\": 0, \"name\": \"get_spells\", \"arguments\": {\"faction\": \"The Empire\"}}}]}",
       "parsedToolCalls": [
         {
           "name": "get_spells",
@@ -244,20 +330,20 @@
       "finalResponseParsingErrors": [],
       "terminationCondition": "tool_calls",
       "doneReason": "stop",
-      "messageCount": 4
+      "messageCount": 6
     },
     {
-      "step": 3,
-      "llmDurationMs": 3345.5,
-      "promptTokens": 1981,
-      "completionTokens": 102,
-      "estimatedMessageTokens": 1158,
+      "step": 4,
+      "llmDurationMs": 3271.9,
+      "promptTokens": 3411,
+      "completionTokens": 91,
+      "estimatedMessageTokens": 2764,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 1901,
+      "estimatedTotalInputTokens": 3507,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_9l7ej8lg\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"faction\": \"The Empire\", \"units\": [{\"quantity\": 1, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 1, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_crossbowmen\"}, {\"quantity\": 1, \"unitId\": \"empire_knights\"}], \"spellId\": null}}}]}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_26qmbjqc\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"faction\": \"The Empire\", \"units\": [{\"quantity\": 2, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 2, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}], \"spellId\": \"glittering_robe\"}}}]}",
       "parsedToolCalls": [
         {
           "name": "calculate_army_cost",
@@ -265,23 +351,19 @@
             "faction": "The Empire",
             "units": [
               {
-                "quantity": 1,
+                "quantity": 2,
                 "unitId": "empire_swordsmen"
               },
               {
-                "quantity": 1,
+                "quantity": 2,
                 "unitId": "empire_spearmen"
               },
               {
                 "quantity": 1,
-                "unitId": "empire_crossbowmen"
-              },
-              {
-                "quantity": 1,
-                "unitId": "empire_knights"
+                "unitId": "empire_battle_wizard"
               }
             ],
-            "spellId": null
+            "spellId": "glittering_robe"
           }
         }
       ],
@@ -289,9 +371,9 @@
         {
           "name": "calculate_army_cost",
           "result": {
-            "totalPoints": 67,
-            "maximumBudget": 250,
-            "remainingPoints": 183,
+            "totalPoints": 140,
+            "maximumBudget": 200,
+            "remainingPoints": 60,
             "budgetExceeded": false,
             "errors": [],
             "ok": true
@@ -303,43 +385,264 @@
       "finalResponseParsingErrors": [],
       "terminationCondition": "tool_calls",
       "doneReason": "stop",
-      "messageCount": 6
-    },
-    {
-      "step": 4,
-      "llmDurationMs": 3776.6,
-      "promptTokens": 2120,
-      "completionTokens": 152,
-      "estimatedMessageTokens": 1302,
-      "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 2045,
-      "contextLimit": 16384,
-      "contextTruncationSuspected": false,
-      "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"{\\n  \\\"faction\\\": \\\"The Empire\\\",\\n  \\\"units\\\": [\\n    {\\\"unitId\\\": \\\"empire_swordsmen\\\", \\\"quantity\\\": 2},\\n    {\\\"unitId\\\": \\\"empire_spearmen\\\", \\\"quantity\\\": 2},\\n    {\\\"unitId\\\": \\\"empire_crossbowmen\\\", \\\"quantity\\\": 1},\\n    {\\\"unitId\\\": \\\"empire_knights\\\", \\\"quantity\\\": 1}\\n  ],\\n  \\\"spellId\\\": null,\\n  \\\"totalPoints\\\": 134,\\n  \\\"strategy\\\": \\\"This balanced army includes a mix of swordsmen, spearmen, crossbowmen, and knights to provide a strong combination of melee and ranged combat, ensuring versatility on the battlefield.\\\"\\n}\"}",
-      "parsedToolCalls": [],
-      "toolResults": [],
-      "repeatedToolCalls": [],
-      "armyValidationErrors": [
-        "totalPoints is 134, but the army costs 87."
-      ],
-      "finalResponseParsingErrors": [],
-      "terminationCondition": "invalid_final_output_retry",
-      "doneReason": "stop",
       "messageCount": 8
     },
     {
       "step": 5,
-      "llmDurationMs": 4020.2,
-      "promptTokens": 2363,
-      "completionTokens": 138,
-      "estimatedMessageTokens": 1540,
+      "llmDurationMs": 3023.7,
+      "promptTokens": 3542,
+      "completionTokens": 76,
+      "estimatedMessageTokens": 2900,
       "estimatedToolsTokens": 743,
-      "estimatedTotalInputTokens": 2283,
+      "estimatedTotalInputTokens": 3643,
       "contextLimit": 16384,
       "contextTruncationSuspected": false,
       "truncationNotes": [],
-      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"{\\\"faction\\\": \\\"The Empire\\\", \\\"units\\\": [{\\\"unitId\\\": \\\"empire_swordsmen\\\", \\\"quantity\\\": 2}, {\\\"unitId\\\": \\\"empire_spearmen\\\", \\\"quantity\\\": 2}, {\\\"unitId\\\": \\\"empire_crossbowmen\\\", \\\"quantity\\\": 1}, {\\\"unitId\\\": \\\"empire_knights\\\", \\\"quantity\\\": 1}], \\\"spellId\\\": null, \\\"totalPoints\\\": 87, \\\"strategy\\\": \\\"This balanced army includes a mix of swordsmen, spearmen, crossbowmen, and knights to provide a strong combination of melee and ranged combat, ensuring versatility on the battlefield.\\\"}\"}",
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_22doqaft\", \"function\": {\"index\": 0, \"name\": \"validate_army\", \"arguments\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 2, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 2, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}}}]}",
+      "parsedToolCalls": [
+        {
+          "name": "validate_army",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": "glittering_robe",
+            "units": [
+              {
+                "quantity": 2,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 2,
+                "unitId": "empire_spearmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ]
+          }
+        }
+      ],
+      "toolResults": [
+        {
+          "name": "validate_army",
+          "result": {
+            "ok": true,
+            "valid": true,
+            "errors": [],
+            "totalPoints": 140,
+            "maximumBudget": 200,
+            "remainingPoints": 60,
+            "budgetExceeded": false
+          }
+        }
+      ],
+      "repeatedToolCalls": [],
+      "armyValidationErrors": [],
+      "finalResponseParsingErrors": [],
+      "terminationCondition": "tool_calls",
+      "doneReason": "stop",
+      "messageCount": 10
+    },
+    {
+      "step": 6,
+      "llmDurationMs": 3892.5,
+      "promptTokens": 3677,
+      "completionTokens": 155,
+      "estimatedMessageTokens": 3037,
+      "estimatedToolsTokens": 743,
+      "estimatedTotalInputTokens": 3780,
+      "contextLimit": 16384,
+      "contextTruncationSuspected": false,
+      "truncationNotes": [],
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"{\\n  \\\"faction\\\": \\\"The Empire\\\",\\n  \\\"units\\\": [\\n    {\\\"unitId\\\": \\\"empire_swordsmen\\\", \\\"quantity\\\": 2},\\n    {\\\"unitId\\\": \\\"empire_spearmen\\\", \\\"quantity\\\": 2},\\n    {\\\"unitId\\\": \\\"empire_battle_wizard\\\", \\\"quantity\\\": 1}\\n  ],\\n  \\\"spellId\\\": \\\"glittering_robe\\\",\\n  \\\"totalPoints\\\": 140,\\n  \\\"strategy\\\": \\\"This army focuses on a balanced front line with Swordsmen and Spearmen, utilizing their strengths against cavalry and monsters. The Battle Wizard provides the Glittering Robe spell, granting armored traits to the infantry, enhancing their survivability and effectiveness in combat.\\\"\\n}\"}",
+      "parsedToolCalls": [],
+      "toolResults": [],
+      "repeatedToolCalls": [],
+      "armyValidationErrors": [
+        "The army costs 140 points, under 95% of the 200 point budget. Spend at least 190 and at most 200. Budget correction 1 of 3. Keep the user's required and forbidden units. Check the revised cost with calculate_army_cost or validate_army."
+      ],
+      "finalResponseParsingErrors": [],
+      "terminationCondition": "invalid_final_output_retry",
+      "doneReason": "stop",
+      "messageCount": 12
+    },
+    {
+      "step": 7,
+      "llmDurationMs": 3831.4,
+      "promptTokens": 4010,
+      "completionTokens": 77,
+      "estimatedMessageTokens": 3370,
+      "estimatedToolsTokens": 743,
+      "estimatedTotalInputTokens": 4113,
+      "contextLimit": 16384,
+      "contextTruncationSuspected": false,
+      "truncationNotes": [],
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_m7rfewe0\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"faction\": \"The Empire\", \"spellId\": \"glittering_robe\", \"units\": [{\"quantity\": 3, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 3, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}]}}}]}",
+      "parsedToolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "faction": "The Empire",
+            "spellId": "glittering_robe",
+            "units": [
+              {
+                "quantity": 3,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 3,
+                "unitId": "empire_spearmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ]
+          }
+        }
+      ],
+      "toolResults": [
+        {
+          "name": "calculate_army_cost",
+          "result": {
+            "totalPoints": 160,
+            "maximumBudget": 200,
+            "remainingPoints": 40,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
+      "repeatedToolCalls": [],
+      "armyValidationErrors": [],
+      "finalResponseParsingErrors": [],
+      "terminationCondition": "tool_calls",
+      "doneReason": "stop",
+      "messageCount": 14
+    },
+    {
+      "step": 8,
+      "llmDurationMs": 3097.0,
+      "promptTokens": 4141,
+      "completionTokens": 77,
+      "estimatedMessageTokens": 3505,
+      "estimatedToolsTokens": 743,
+      "estimatedTotalInputTokens": 4248,
+      "contextLimit": 16384,
+      "contextTruncationSuspected": false,
+      "truncationNotes": [],
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_vrj4evut\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"units\": [{\"quantity\": 4, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 4, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}], \"faction\": \"The Empire\", \"spellId\": \"glittering_robe\"}}}]}",
+      "parsedToolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "units": [
+              {
+                "quantity": 4,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 4,
+                "unitId": "empire_spearmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ],
+            "faction": "The Empire",
+            "spellId": "glittering_robe"
+          }
+        }
+      ],
+      "toolResults": [
+        {
+          "name": "calculate_army_cost",
+          "result": {
+            "totalPoints": 180,
+            "maximumBudget": 200,
+            "remainingPoints": 20,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
+      "repeatedToolCalls": [],
+      "armyValidationErrors": [],
+      "finalResponseParsingErrors": [],
+      "terminationCondition": "tool_calls",
+      "doneReason": "stop",
+      "messageCount": 16
+    },
+    {
+      "step": 9,
+      "llmDurationMs": 3076.6,
+      "promptTokens": 4272,
+      "completionTokens": 77,
+      "estimatedMessageTokens": 3641,
+      "estimatedToolsTokens": 743,
+      "estimatedTotalInputTokens": 4384,
+      "contextLimit": 16384,
+      "contextTruncationSuspected": false,
+      "truncationNotes": [],
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"\", \"tool_calls\": [{\"id\": \"call_pa908h3a\", \"function\": {\"index\": 0, \"name\": \"calculate_army_cost\", \"arguments\": {\"units\": [{\"quantity\": 5, \"unitId\": \"empire_swordsmen\"}, {\"quantity\": 5, \"unitId\": \"empire_spearmen\"}, {\"quantity\": 1, \"unitId\": \"empire_battle_wizard\"}], \"faction\": \"The Empire\", \"spellId\": \"glittering_robe\"}}}]}",
+      "parsedToolCalls": [
+        {
+          "name": "calculate_army_cost",
+          "arguments": {
+            "units": [
+              {
+                "quantity": 5,
+                "unitId": "empire_swordsmen"
+              },
+              {
+                "quantity": 5,
+                "unitId": "empire_spearmen"
+              },
+              {
+                "quantity": 1,
+                "unitId": "empire_battle_wizard"
+              }
+            ],
+            "faction": "The Empire",
+            "spellId": "glittering_robe"
+          }
+        }
+      ],
+      "toolResults": [
+        {
+          "name": "calculate_army_cost",
+          "result": {
+            "totalPoints": 200,
+            "maximumBudget": 200,
+            "remainingPoints": 0,
+            "budgetExceeded": false,
+            "errors": [],
+            "ok": true
+          }
+        }
+      ],
+      "repeatedToolCalls": [],
+      "armyValidationErrors": [],
+      "finalResponseParsingErrors": [],
+      "terminationCondition": "tool_calls",
+      "doneReason": "stop",
+      "messageCount": 18
+    },
+    {
+      "step": 10,
+      "llmDurationMs": 3897.9,
+      "promptTokens": 4402,
+      "completionTokens": 150,
+      "estimatedMessageTokens": 3777,
+      "estimatedToolsTokens": 743,
+      "estimatedTotalInputTokens": 4520,
+      "contextLimit": 16384,
+      "contextTruncationSuspected": false,
+      "truncationNotes": [],
+      "rawModelResponse": "{\"role\": \"assistant\", \"content\": \"{\\\"faction\\\": \\\"The Empire\\\", \\\"units\\\": [{\\\"unitId\\\": \\\"empire_swordsmen\\\", \\\"quantity\\\": 5}, {\\\"unitId\\\": \\\"empire_spearmen\\\", \\\"quantity\\\": 5}, {\\\"unitId\\\": \\\"empire_battle_wizard\\\", \\\"quantity\\\": 1}], \\\"spellId\\\": \\\"glittering_robe\\\", \\\"totalPoints\\\": 200, \\\"strategy\\\": \\\"This army maximizes the use of Swordsmen and Spearmen to exploit their effectiveness against cavalry and monsters. The Battle Wizard provides the Glittering Robe spell, granting armored traits to the infantry, enhancing their survivability and combat effectiveness while fully utilizing the 200-point budget.\\\"}\"}",
       "parsedToolCalls": [],
       "toolResults": [],
       "repeatedToolCalls": [],
@@ -347,21 +650,26 @@
       "finalResponseParsingErrors": [],
       "terminationCondition": "success",
       "doneReason": "stop",
-      "messageCount": 10
+      "messageCount": 20
     }
   ],
   "summary": {
-    "stepCount": 5,
+    "stepCount": 10,
     "toolCallSequence": [
       "get_units",
+      "get_combat_modifiers",
       "get_spells",
+      "calculate_army_cost",
+      "validate_army",
+      "calculate_army_cost",
+      "calculate_army_cost",
       "calculate_army_cost"
     ],
     "repeatedToolCallCount": 0,
     "uniqueRepeatedSignatures": [],
     "validationErrorCount": 1,
     "parseErrorCount": 0,
-    "maxPromptTokensObserved": 2363,
+    "maxPromptTokensObserved": 4402,
     "anyContextTruncationSuspected": false,
     "finalStepTermination": "success"
   }

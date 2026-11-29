@@ -90,7 +90,8 @@ def main() -> int:
             budget=200,
             strategy=(
                 "You may change Army A quantities. Army B is fixed. "
-                "Call simulate_battle at most 5 times, then return the army JSON."
+                "Simulate three different Army A compositions, using each result to revise the next one, "
+                "then return the army JSON."
             ),
         )
     except OllamaUnavailableError as exc:

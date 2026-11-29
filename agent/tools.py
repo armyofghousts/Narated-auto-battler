@@ -182,10 +182,11 @@ def _get_units(data: FactionInput, context: AgentContext) -> dict:
 
 
 def _get_spells(data: FactionInput, context: AgentContext) -> dict:
-    del context
     catalog = get_catalog()
     if data.faction not in catalog.factions:
         return {"ok": False, "error": f"Unknown faction '{data.faction}'.", "validFactions": catalog.factions}
+    if context.faction is None or data.faction == context.faction:
+        context.spells_loaded = True
     spells = [
         {
             "id": spell.id,
@@ -200,7 +201,8 @@ def _get_spells(data: FactionInput, context: AgentContext) -> dict:
 
 
 def _get_modifiers(data: EmptyInput, context: AgentContext) -> dict:
-    del data, context
+    del data
+    context.modifiers_loaded = True
     return {"ok": True, "combatModifiers": to_public(get_catalog().modifiers)}
 
 
@@ -248,8 +250,17 @@ def _simulate(data: SimulateInput, context: AgentContext) -> dict:
             return {"ok": False, "error": "No enemy army is available for simulation."}
         if not _same_army(army_b, context.enemy):
             return {"ok": False, "error": "Army B is fixed. Pass the enemy army unchanged."}
-    if context.mode == "optimizer" and context.max_simulations is not None:
-        if context.simulation_count >= context.max_simulations:
+    if context.mode == "optimizer":
+        signature = _composition_signature(army_a)
+        if signature in context.simulated_signatures:
+            return {
+                "ok": False,
+                "error": (
+                    "This Army A composition was already simulated. "
+                    "Change the units, quantities, or spell before simulating again."
+                ),
+            }
+        if context.max_simulations is not None and context.simulation_count >= context.max_simulations:
             return {
                 "ok": False,
                 "error": (
@@ -259,6 +270,7 @@ def _simulate(data: SimulateInput, context: AgentContext) -> dict:
             }
     result = simulate_battle(army_a, army_b)
     if context.mode == "optimizer":
+        context.simulated_signatures.add(_composition_signature(army_a))
         context.simulation_count += 1
         context.candidates.append(
             SimulationCandidate(army=army_a.model_copy(deep=True), result=result, index=context.simulation_count)
@@ -273,6 +285,11 @@ def _as_army(data: ArmyToolInput, budget: int, name: str) -> tuple[Army | None, 
         "spellId": data.spell_id,
     }
     return interpret_army(payload, budget=budget, name=name)
+
+
+def _composition_signature(army: Army) -> tuple:
+    units = tuple(sorted((unit.unit_id, unit.quantity) for unit in army.units if unit.quantity > 0))
+    return (army.faction, army.spell_id, units)
 
 
 def _same_army(left: Army, right: Army) -> bool:

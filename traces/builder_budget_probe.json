@@ -1,0 +1,506 @@
+[
+  {
+    "faction": "The Empire",
+    "budget": 200,
+    "floor": 190,
+    "ok": true,
+    "cost": 196,
+    "utilization": 0.98,
+    "steps": 7,
+    "seconds": 28.1,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "empire_spearmen",
+        "quantity": 6
+      },
+      {
+        "unitId": "empire_crossbowmen",
+        "quantity": 3
+      },
+      {
+        "unitId": "empire_great_cannon",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "6 Spearmen, 3 Crossbowmen and 1 Great Cannon. Cost 196 of 200 points. This army focuses on a balanced mix of spear infantry for front-line strength, crossbowmen for ranged support, and a great cannon for artillery dominance. The spearmen provide high defense and damage against cavalry and monsters, while the crossbowmen offer ranged firepower. The great cannon serves as a powerful artillery unit to target enemy lines effectively."
+  },
+  {
+    "faction": "High Elves",
+    "budget": 200,
+    "floor": 190,
+    "ok": true,
+    "cost": 200,
+    "utilization": 1.0,
+    "steps": 12,
+    "seconds": 38.5,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "high_elves_spearmen",
+        "quantity": 1
+      },
+      {
+        "unitId": "high_elves_archers",
+        "quantity": 1
+      },
+      {
+        "unitId": "high_elves_silver_helms",
+        "quantity": 2
+      },
+      {
+        "unitId": "high_elves_eagle_claw_bolt_thrower",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "1 Spearmen, 1 Archers, 2 Silver Helms and 1 Eagle Claw Bolt Thrower. Cost 200 of 200 points. This army focuses on a balanced mix of front-line spear infantry, ranged archers, armored cavalry, and artillery to provide versatility and protection. The spearmen and silver helms form the front line, while archers and the bolt thrower offer ranged support. The silver helms provide mobility and shielding, making them effective against enemy cavalry."
+  },
+  {
+    "faction": "Warriors of Chaos",
+    "budget": 200,
+    "floor": 190,
+    "ok": true,
+    "cost": 195,
+    "utilization": 0.975,
+    "steps": 8,
+    "seconds": 24.3,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "chaos_warriors",
+        "quantity": 1
+      },
+      {
+        "unitId": "chaos_knights",
+        "quantity": 1
+      },
+      {
+        "unitId": "chaos_sorcerer",
+        "quantity": 1
+      }
+    ],
+    "spellId": "bloodlust",
+    "strategy": "1 Chaos Warriors, 1 Chaos Knights and 1 Chaos Sorcerer. Cost 195 of 200 points. The mage uses Bloodlust. This army focuses on a balanced mix of sword infantry, armored cavalry, and magic to maximize damage and battlefield control. Chaos Warriors provide a strong front-line presence, while Chaos Knights offer mobility and armor. The Chaos Sorcerer enhances the damage output of the infantry units with Bloodlust, making this army effective against a variety of enemy types."
+  },
+  {
+    "faction": "Greenskins",
+    "budget": 200,
+    "floor": 190,
+    "ok": true,
+    "cost": 196,
+    "utilization": 0.98,
+    "steps": 10,
+    "seconds": 31.5,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "greenskins_goblins",
+        "quantity": 6
+      },
+      {
+        "unitId": "greenskins_goblin_archers",
+        "quantity": 2
+      },
+      {
+        "unitId": "greenskins_orc_boar_boyz",
+        "quantity": 2
+      },
+      {
+        "unitId": "greenskins_trolls",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "6 Goblins, 2 Goblin Archers, 2 Orc Boar Boyz and 1 Trolls. Cost 196 of 200 points. This army focuses on a balanced mix of front-line infantry, ranged support, and cavalry to provide versatility in combat. Goblins form the core of the front line, supported by Goblin Archers for ranged coverage. Orc Boar Boyz add mobility and strength, while the Troll serves as a durable heavy unit to absorb damage and deal significant blows in close combat."
+  },
+  {
+    "faction": "The Empire",
+    "budget": 400,
+    "floor": 380,
+    "ok": true,
+    "cost": 392,
+    "utilization": 0.98,
+    "steps": 7,
+    "seconds": 21.4,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "empire_spearmen",
+        "quantity": 12
+      },
+      {
+        "unitId": "empire_crossbowmen",
+        "quantity": 6
+      },
+      {
+        "unitId": "empire_great_cannon",
+        "quantity": 1
+      },
+      {
+        "unitId": "empire_battle_wizard",
+        "quantity": 1
+      }
+    ],
+    "spellId": "enchant_explosives",
+    "strategy": "12 Spearmen, 6 Crossbowmen, 1 Great Cannon and 1 Battle Wizard. Cost 392 of 400 points. The mage uses Enchant Explosives. This army focuses on a balanced mix of spear infantry for front-line strength, crossbowmen for ranged support, and a great cannon for artillery. The battle wizard provides a damage boost to artillery, enhancing their effectiveness in combat."
+  },
+  {
+    "faction": "High Elves",
+    "budget": 400,
+    "floor": 380,
+    "ok": true,
+    "cost": 390,
+    "utilization": 0.975,
+    "steps": 6,
+    "seconds": 19.1,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "high_elves_spearmen",
+        "quantity": 7
+      },
+      {
+        "unitId": "high_elves_archers",
+        "quantity": 5
+      },
+      {
+        "unitId": "high_elves_silver_helms",
+        "quantity": 3
+      },
+      {
+        "unitId": "high_elves_eagle_claw_bolt_thrower",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "7 Spearmen, 5 Archers, 3 Silver Helms and 1 Eagle Claw Bolt Thrower. Cost 390 of 400 points. This army focuses on a balanced mix of spear infantry, archers, cavalry, and artillery to provide strong front-line defense, ranged support, and mobility. The spearmen and silver helms form the front line, while archers and artillery provide ranged support from behind. The cavalry offers mobility and flanking potential, while the artillery delivers powerful ranged attacks."
+  },
+  {
+    "faction": "Warriors of Chaos",
+    "budget": 400,
+    "floor": 380,
+    "ok": true,
+    "cost": 390,
+    "utilization": 0.975,
+    "steps": 7,
+    "seconds": 21.5,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "chaos_warriors",
+        "quantity": 2
+      },
+      {
+        "unitId": "chaos_knights",
+        "quantity": 2
+      },
+      {
+        "unitId": "chaos_trolls",
+        "quantity": 1
+      },
+      {
+        "unitId": "chaos_hellcannon",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "2 Chaos Warriors, 2 Chaos Knights, 1 Chaos Trolls and 1 Hellcannon. Cost 390 of 400 points. This army focuses on a balanced mix of armored infantry, cavalry, and heavy monsters to dominate the front line. Chaos Warriors and Knights provide strong melee power, while the Chaos Troll adds brute force and regeneration. The Hellcannon serves as artillery to support the front line from a safer distance."
+  },
+  {
+    "faction": "Greenskins",
+    "budget": 400,
+    "floor": 380,
+    "ok": true,
+    "cost": 400,
+    "utilization": 1.0,
+    "steps": 6,
+    "seconds": 18.9,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "greenskins_goblins",
+        "quantity": 14
+      },
+      {
+        "unitId": "greenskins_goblin_archers",
+        "quantity": 5
+      },
+      {
+        "unitId": "greenskins_orc_boar_boyz",
+        "quantity": 6
+      },
+      {
+        "unitId": "greenskins_trolls",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "14 Goblins, 5 Goblin Archers, 6 Orc Boar Boyz and 1 Trolls. Cost 400 of 400 points. This army focuses on a balanced mix of Goblins, Goblin Archers, Orc Boar Boyz, and Trolls to provide a strong front line with ranged support and mobility. The Goblins and Orc Boar Boyz offer high attack power and shielded defense, while the Goblin Archers provide ranged support. The Troll adds a powerful monster unit with regeneration, making it resilient in combat."
+  },
+  {
+    "faction": "The Empire",
+    "budget": 1000,
+    "floor": 950,
+    "ok": true,
+    "cost": 1000,
+    "utilization": 1.0,
+    "steps": 6,
+    "seconds": 18.6,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "empire_spearmen",
+        "quantity": 68
+      },
+      {
+        "unitId": "empire_crossbowmen",
+        "quantity": 10
+      },
+      {
+        "unitId": "empire_great_cannon",
+        "quantity": 1
+      },
+      {
+        "unitId": "empire_battle_wizard",
+        "quantity": 1
+      }
+    ],
+    "spellId": "flame_storm",
+    "strategy": "68 Spearmen, 10 Crossbowmen, 1 Great Cannon and 1 Battle Wizard. Cost 1000 of 1000 points. The mage uses Flame Storm. This army focuses on a strong front line with spearmen to deal extra damage against cavalry and monsters, supported by crossbowmen for ranged attacks. The great cannon provides powerful artillery support, while the battle wizard casts Flame Storm to deal massive magical damage to enemy groups, making this a balanced and effective composition."
+  },
+  {
+    "faction": "High Elves",
+    "budget": 1000,
+    "floor": 950,
+    "ok": true,
+    "cost": 995,
+    "utilization": 0.995,
+    "steps": 8,
+    "seconds": 26.1,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "high_elves_spearmen",
+        "quantity": 15
+      },
+      {
+        "unitId": "high_elves_archers",
+        "quantity": 10
+      },
+      {
+        "unitId": "high_elves_swordmasters",
+        "quantity": 8
+      },
+      {
+        "unitId": "high_elves_silver_helms",
+        "quantity": 6
+      },
+      {
+        "unitId": "high_elves_great_eagle",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "15 Spearmen, 10 Archers, 8 Swordmasters of Hoeth, 6 Silver Helms and 1 Great Eagle. Cost 995 of 1000 points. This army focuses on a balanced mix of spear infantry, archers, and armored cavalry to provide a strong front line and ranged support. The Great Eagle serves as a powerful flying unit to attack enemy rear lines, while the Silver Helms offer mobility and shielded defense."
+  },
+  {
+    "faction": "Warriors of Chaos",
+    "budget": 1000,
+    "floor": 950,
+    "ok": true,
+    "cost": 1000,
+    "utilization": 1.0,
+    "steps": 6,
+    "seconds": 18.4,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "chaos_warriors",
+        "quantity": 11
+      },
+      {
+        "unitId": "chaos_knights",
+        "quantity": 6
+      },
+      {
+        "unitId": "chaos_trolls",
+        "quantity": 2
+      },
+      {
+        "unitId": "chaos_hellcannon",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "11 Chaos Warriors, 6 Chaos Knights, 2 Chaos Trolls and 1 Hellcannon. Cost 1000 of 1000 points. This army focuses on a balanced mix of sword infantry, armored cavalry, and heavy monsters to dominate the front line. Chaos Warriors provide a strong melee presence, while Chaos Knights offer mobility and armor. Chaos Trolls add brute force and regeneration, and the Hellcannon serves as a powerful artillery unit."
+  },
+  {
+    "faction": "Greenskins",
+    "budget": 1000,
+    "floor": 950,
+    "ok": true,
+    "cost": 1000,
+    "utilization": 1.0,
+    "steps": 8,
+    "seconds": 26.0,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "greenskins_goblins",
+        "quantity": 45
+      },
+      {
+        "unitId": "greenskins_goblin_archers",
+        "quantity": 25
+      },
+      {
+        "unitId": "greenskins_orc_boyz",
+        "quantity": 15
+      },
+      {
+        "unitId": "greenskins_orc_boar_boyz",
+        "quantity": 9
+      },
+      {
+        "unitId": "greenskins_trolls",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "45 Goblins, 25 Goblin Archers, 15 Orc Boyz, 9 Orc Boar Boyz and 1 Trolls. Cost 1000 of 1000 points. This army focuses on a balanced mix of frontline infantry, ranged support, and heavy cavalry to maximize versatility and combat effectiveness within the point budget. Goblins provide a strong melee presence, Goblin Archers offer ranged support, Orc Boyz add additional melee power, Orc Boar Boyz provide fast cavalry, and a Troll serves as a powerful monster to deal with tough targets."
+  },
+  {
+    "faction": "The Empire",
+    "budget": 2000,
+    "floor": 1900,
+    "ok": true,
+    "cost": 2000,
+    "utilization": 1.0,
+    "steps": 5,
+    "seconds": 15.7,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "empire_spearmen",
+        "quantity": 120
+      },
+      {
+        "unitId": "empire_crossbowmen",
+        "quantity": 50
+      },
+      {
+        "unitId": "empire_great_cannon",
+        "quantity": 1
+      },
+      {
+        "unitId": "empire_battle_wizard",
+        "quantity": 1
+      }
+    ],
+    "spellId": "enchant_explosives",
+    "strategy": "120 Spearmen, 50 Crossbowmen, 1 Great Cannon and 1 Battle Wizard. Cost 2000 of 2000 points. The mage uses Enchant Explosives. This army focuses on a strong front line with spearmen and crossbowmen, supported by a great cannon for artillery support. The battle wizard provides a damage boost to artillery, enhancing their effectiveness. The spearmen deal increased damage against cavalry and monsters, while the crossbowmen provide ranged support. The great cannon offers powerful artillery fire, and the wizard enhances the army's overall damage output."
+  },
+  {
+    "faction": "High Elves",
+    "budget": 2000,
+    "floor": 1900,
+    "ok": true,
+    "cost": 2000,
+    "utilization": 1.0,
+    "steps": 6,
+    "seconds": 19.9,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "high_elves_spearmen",
+        "quantity": 47
+      },
+      {
+        "unitId": "high_elves_archers",
+        "quantity": 24
+      },
+      {
+        "unitId": "high_elves_swordmasters",
+        "quantity": 11
+      },
+      {
+        "unitId": "high_elves_silver_helms",
+        "quantity": 9
+      },
+      {
+        "unitId": "high_elves_great_eagle",
+        "quantity": 1
+      },
+      {
+        "unitId": "high_elves_eagle_claw_bolt_thrower",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "47 Spearmen, 24 Archers, 11 Swordmasters of Hoeth, 9 Silver Helms, 1 Great Eagle and 1 Eagle Claw Bolt Thrower. Cost 2000 of 2000 points. This army focuses on a balanced mix of spear infantry, archers, and armored cavalry to provide strong front-line defense and ranged support. The Great Eagle and Bolt Thrower add aerial and artillery capabilities, ensuring versatility in combat."
+  },
+  {
+    "faction": "Warriors of Chaos",
+    "budget": 2000,
+    "floor": 1900,
+    "ok": true,
+    "cost": 1975,
+    "utilization": 0.9875,
+    "steps": 6,
+    "seconds": 18.5,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "chaos_warriors",
+        "quantity": 11
+      },
+      {
+        "unitId": "chaos_knights",
+        "quantity": 21
+      },
+      {
+        "unitId": "chaos_trolls",
+        "quantity": 2
+      },
+      {
+        "unitId": "chaos_hellcannon",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "11 Chaos Warriors, 21 Chaos Knights, 2 Chaos Trolls and 1 Hellcannon. Cost 1975 of 2000 points. This army focuses on a balanced mix of sword infantry, armored cavalry, and monsters to dominate the front line. Chaos Warriors provide a strong melee presence, while Chaos Knights offer mobility and armor. Chaos Trolls serve as durable monsters, and the Hellcannon provides ranged artillery support."
+  },
+  {
+    "faction": "Greenskins",
+    "budget": 2000,
+    "floor": 1900,
+    "ok": true,
+    "cost": 2000,
+    "utilization": 1.0,
+    "steps": 9,
+    "seconds": 28.4,
+    "termination": "success",
+    "units": [
+      {
+        "unitId": "greenskins_goblins",
+        "quantity": 82
+      },
+      {
+        "unitId": "greenskins_goblin_archers",
+        "quantity": 40
+      },
+      {
+        "unitId": "greenskins_orc_boar_boyz",
+        "quantity": 34
+      },
+      {
+        "unitId": "greenskins_trolls",
+        "quantity": 1
+      }
+    ],
+    "spellId": null,
+    "strategy": "82 Goblins, 40 Goblin Archers, 34 Orc Boar Boyz and 1 Trolls. Cost 2000 of 2000 points. This army focuses on a balanced mix of Goblins for front-line combat, Goblin Archers for ranged support, Orc Boar Boyz for mobility and shock power, and a Troll as a durable monster. The composition ensures a strong front line with ranged support and a powerful melee unit to break enemy defenses."
+  }
+]
