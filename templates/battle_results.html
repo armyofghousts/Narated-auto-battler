@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Battle Results</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <main class="page">
+    <h1>Battle Results</h1>
+    <p id="missing" hidden>No battle is saved. <a href="/army-builder">Return to the army builder</a>.</p>
+    <section id="playback">
+      <p id="current-round"></p>
+      <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progress-bar"></div>
+      </div>
+      <div class="columns">
+        <section id="status-a"></section>
+        <section id="status-b"></section>
+      </div>
+      <div class="actions">
+        <button id="pause" type="button">Pause</button>
+        <button id="resume" type="button">Resume</button>
+        <button id="next-round" type="button">Next Round</button>
+        <button id="skip" type="button">Skip to Results</button>
+        <label>
+          Playback speed
+          <select id="speed">
+            <option value="7000" selected>7 seconds</option>
+            <option value="3000">3 seconds</option>
+            <option value="1000">1 second</option>
+            <option value="400">0.4 seconds</option>
+          </select>
+        </label>
+      </div>
+      <ol id="narration-log"></ol>
+    </section>
+    <section id="final-results" hidden>
+      <h2 id="winner-line"></h2>
+      <p id="summary-line"></p>
+      <p id="assessment"></p>
+      <p id="source-line"></p>
+      <div class="columns" id="compositions"></div>
+      <div class="actions">
+        <a class="button" href="/army-builder">Return to Army Builder</a>
+        <button id="new-battle" type="button">Start New Battle</button>
+      </div>
+    </section>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/battle.js"></script>
+</body>
+</html>

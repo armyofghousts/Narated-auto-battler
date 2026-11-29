@@ -1,0 +1,127 @@
+[
+  {
+    "id": "flame_storm",
+    "name": "Flame Storm",
+    "faction": "The Empire",
+    "description": "Each round, deal 250 direct magical damage to every living enemy group in the enemy line with the highest current total health. Ties go to the frontmost line. Defense and combat modifiers are ignored.",
+    "effect": {
+      "type": "magical_damage_line",
+      "damage": 250
+    }
+  },
+  {
+    "id": "glittering_robe",
+    "name": "Glittering Robe",
+    "faction": "The Empire",
+    "description": "While the mage is alive, friendly sword infantry and spear infantry gain the armored trait. This does not stack with an existing armored trait.",
+    "effect": {
+      "type": "grant_armored",
+      "traits": ["sword_infantry", "spear_infantry"]
+    }
+  },
+  {
+    "id": "enchant_explosives",
+    "name": "Enchant Explosives",
+    "faction": "The Empire",
+    "description": "While the mage is alive, friendly artillery damage is multiplied by 1.3.",
+    "effect": {
+      "type": "damage_multiplier",
+      "target": "artillery",
+      "multiplier": 1.3
+    }
+  },
+  {
+    "id": "shield_of_saphery",
+    "name": "Shield of Saphery",
+    "faction": "High Elves",
+    "description": "While the mage is alive, all incoming non-magical damage dealt to friendly units is multiplied by 0.8.",
+    "effect": {
+      "type": "incoming_multiplier",
+      "multiplier": 0.8
+    }
+  },
+  {
+    "id": "favorable_winds",
+    "name": "Favorable Winds",
+    "faction": "High Elves",
+    "description": "While the mage is alive, friendly ranged infantry damage is multiplied by 1.35. Lothern Sea Guard receive this bonus only while using their ranged combat role.",
+    "effect": {
+      "type": "damage_multiplier",
+      "target": "ranged_role",
+      "multiplier": 1.35
+    }
+  },
+  {
+    "id": "healing_roots",
+    "name": "Healing Roots",
+    "faction": "High Elves",
+    "description": "Each round, restore 60 health to every living friendly group. This can resurrect fallen soldiers inside a surviving group, up to the group's original health and quantity. It cannot restore a destroyed group or a consumed Phoenix rebirth charge.",
+    "effect": {
+      "type": "heal",
+      "amount": 60
+    }
+  },
+  {
+    "id": "bloodlust",
+    "name": "Bloodlust",
+    "faction": "Warriors of Chaos",
+    "description": "While the mage is alive, friendly sword infantry and spear infantry damage is multiplied by 1.35.",
+    "effect": {
+      "type": "damage_multiplier",
+      "target": "sword_and_spear",
+      "multiplier": 1.35
+    }
+  },
+  {
+    "id": "summon_warhounds",
+    "name": "Summon Warhounds",
+    "faction": "Warriors of Chaos",
+    "description": "Each round while the mage is alive, summon 10 Chaos Warhounds (400 health). Summoned hounds are free, can flank, and remain after the mage dies. Purchased and summoned hounds are tracked separately but shown as one group.",
+    "effect": {
+      "type": "summon",
+      "unitId": "chaos_warhounds",
+      "quantity": 10
+    }
+  },
+  {
+    "id": "curse_of_the_leper",
+    "name": "Curse of the Leper",
+    "faction": "Warriors of Chaos",
+    "description": "While the mage is alive, all enemy non-magical damage is multiplied by 0.8.",
+    "effect": {
+      "type": "enemy_damage_multiplier",
+      "multiplier": 0.8
+    }
+  },
+  {
+    "id": "waaagh",
+    "name": "Waaagh!",
+    "faction": "Greenskins",
+    "description": "While the mage is alive, all friendly normal attack damage is multiplied by 1.3.",
+    "effect": {
+      "type": "damage_multiplier",
+      "target": "all_normal",
+      "multiplier": 1.3
+    }
+  },
+  {
+    "id": "foot_of_gork",
+    "name": "Foot of Gork",
+    "faction": "Greenskins",
+    "description": "Each round, deal 300 direct magical damage to the enemy group with the highest current health. Ties break by the frontmost line, then by unit id in ascending order. Defense and combat modifiers are ignored.",
+    "effect": {
+      "type": "magical_damage_group",
+      "damage": 300
+    }
+  },
+  {
+    "id": "gorkll_fix_it",
+    "name": "Gork'll Fix It",
+    "faction": "Greenskins",
+    "description": "While the mage is alive, the base defense of every enemy unit is multiplied by 0.7 before the normal damage calculation.",
+    "effect": {
+      "type": "enemy_defense_multiplier",
+      "multiplier": 0.7
+    }
+  }
+]

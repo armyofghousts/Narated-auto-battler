@@ -1,0 +1,53 @@
+{
+  "minimumBaseDamage": 1,
+  "values": {
+    "swordInfantryVersusCavalryOrMonster": 0.75,
+    "spearInfantryVersusCavalryOrMonster": 1.5,
+    "monsterDamageMultiplier": 1.0,
+    "shieldedIncomingRangedInfantry": 0.5,
+    "armoredIncomingNormal": 0.5,
+    "fanaticismDamage": 1.25,
+    "regenerationPerGroup": 50,
+    "cavalryFlankShare": 0.5
+  },
+  "damageFormula": "Damage = max(1, Attack - Effective Defense) x Attacker Count x Target Share x Damage Modifiers. Units with zero attack deal no normal damage. The minimum of 1 is applied before percentage modifiers. Final damage may be below 1. Direct magical damage does not use this formula.",
+  "targeting": {
+    "distribution": "Target share = target group current health / total current health of the eligible groups. Attacks are not distributed by model count.",
+    "lines": {
+      "1": "Infantry, cavalry, and monsters.",
+      "2": "Ranged infantry.",
+      "3": "Artillery and mages."
+    },
+    "melee": "Normal infantry and ground monsters attack the enemy front line, and only while they themselves occupy the friendly front line.",
+    "rangedInfantry": "Ranged infantry attack the enemy front line from any friendly line, including after they advance into the front line.",
+    "lothernSeaGuard": "In line 2 or 3, Lothern Sea Guard attack as ranged infantry. In line 1 they attack as spear infantry. They never attack twice. Only the active role's offensive modifiers apply.",
+    "cavalry": "Cavalry attack the enemy front line. Flanking activates when 2 x friendly cavalry count > enemy frontline count. Flanking splits attacks 50/50 between enemy lines 1 and 2. If line 2 is empty, 100% goes to line 1.",
+    "artillery": "Artillery attacks enemy lines 1 and 2 combined, split by group health. Artillery cannot target line 3.",
+    "flying": "Flying units attack enemy lines 2 and 3, split by group health. If both rear lines are empty, they attack line 1. They do not need the cavalry flanking condition.",
+    "advancement": "When line 1 is empty, later lines move forward until line 1 is occupied or the army is destroyed. Normalize before the first round and after each round. Units keep their abilities when they advance."
+  },
+  "traits": {
+    "sword_infantry": "Deals 75% damage against cavalry and monsters.",
+    "spear_infantry": "Deals 150% damage against cavalry and monsters.",
+    "monster": "Uses a 1.0 damage multiplier and gains no extra bonus against sword infantry.",
+    "shielded": "Incoming ranged infantry damage is multiplied by 0.5. Artillery, melee, and magical damage are not reduced.",
+    "armored": "Incoming normal damage is multiplied by 0.5.",
+    "armor_piercing": "Ignores the armored damage reduction. It does not ignore base defense or shields.",
+    "fanaticism": "Damage is multiplied by 1.25 when another living unit type shares the same friendly line. Another group of the same unit type does not count.",
+    "cavalry": "May flank. See the cavalry targeting rule.",
+    "artillery": "Uses artillery targeting.",
+    "ranged_infantry": "Can attack the enemy front line from a rear line.",
+    "flying": "Uses flying targeting.",
+    "regeneration": "After casualties and Phoenix rebirth, each surviving group restores 50 health, capped at surviving count x health per unit. Destroyed groups do not regenerate.",
+    "flame_rebirth": "Each Flamespyre Phoenix revives once at full health. Excess damage carries over. A consumed rebirth cannot be restored by healing. The two internal subgroups are shown as one group.",
+    "mage": "Enables the selected spell and deals no normal attack damage."
+  },
+  "stacking": "Multiply applicable modifiers. Identical traits do not stack. Direct magical damage ignores armor, shields, damage reduction, and offensive bonuses.",
+  "resolutionNotes": [
+    "Phoenix damage is applied to phoenixes that still have rebirth first. Slain phoenixes return at full health in the consumed-rebirth pool, and excess damage continues.",
+    "Summoned Chaos Warhounds use a separate health pool and absorb damage before purchased Warhounds. Victory value counts only purchased survivors.",
+    "Foot of Gork ties break by lowest line number, then ascending unit id.",
+    "Final damage packets are stored at 8 decimal places so casualty thresholds stay stable. Displayed values and unit counts are the only rounded results.",
+    "A round in which neither army can deal damage or change the battle state ends immediately as a draw."
+  ]
+}

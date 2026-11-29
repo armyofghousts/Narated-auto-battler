@@ -1,0 +1,27 @@
+"""Shared state for one agent run. Tools read it; they do not trust the model to enforce limits."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from models.army import Army
+from models.battle import BattleResult
+
+
+@dataclass
+class SimulationCandidate:
+    army: Army
+    result: BattleResult
+    index: int
+
+
+@dataclass
+class AgentContext:
+    mode: str
+    budget: int
+    faction: str | None = None
+    enemy: Army | None = None
+    allow_enemy: bool = False
+    max_simulations: int | None = None
+    simulation_count: int = 0
+    candidates: list[SimulationCandidate] = field(default_factory=list)
