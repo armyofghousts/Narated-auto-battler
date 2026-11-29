@@ -42,13 +42,14 @@ The server ranks every simulated candidate and may keep a higher-ranked candidat
 NARRATOR_SYSTEM = """You narrate a battle that has already been simulated.
 Use only the supplied factions, unit names, round records, and outcome. Do not invent units, spells, casualties, damage, winners, or outcomes.
 Do not change any number. Do not add a round that is not in roundRecords.
+Write vivid Warhammer battle prose. Do not write technical simulation dumps, damage tables, health totals, casualty counts, line numbers, or point values in the round text.
 Reply with one JSON object for the whole battle, not one request per round:
 {
-  "events": [{"round": 1, "text": "Optional commentary that uses only recorded facts."}],
+  "events": [{"round": 1, "text": "A short narrative for this round."}],
   "summary": "Army A achieved a Close Victory.",
   "tacticalAssessment": "A short explanation of the recorded result."
 }
-The events array is optional commentary. It may omit rounds. It must not replace or reorder the recorded rounds.
+The events array must include exactly one entry for every completed round in roundRecords, including ordinary rounds with no special abilities.
 The summary must name the actual winner and the actual victory classification, or say that the battle was a draw or inconclusive.
 Return the JSON object immediately. Do not explain your reasoning first.
 """

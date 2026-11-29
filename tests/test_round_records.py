@@ -134,8 +134,38 @@ def test_playback_without_ollama_uses_the_records():
     assert [event.round_number for event in narration.events] == list(range(1, 19))
 
 
-def test_incomplete_ai_narration_does_not_replace_rounds():
+def test_incomplete_ai_narration_is_rejected():
     result = _melee()
+    incomplete = {
+        "events": [
+            {
+                "round": 1,
+                "text": "The Swordsmen and the Orc Boyz are still fighting.",
+            }
+        ],
+        "summary": "Army A achieved a Close Victory.",
+        "tacticalAssessment": "Army A kept enough of its original army to win.",
+    }
+    narration = narrate(
+        result,
+        ScriptedClient(
+            [
+                ModelResponse(content=json.dumps(incomplete)),
+                ModelResponse(content=json.dumps(incomplete)),
+            ]
+        ),
+    )
+    assert narration.source == "deterministic"
+    assert commentary_by_round(narration, result) == {}
+    assert [record.round_number for record in result.round_records] == list(range(1, 19))
+
+
+def test_complete_ai_narration_covers_every_round():
+    result = _melee()
+    events = [
+        {"round": record.round_number, "text": f"The fighting continues in round {record.round_number}."}
+        for record in result.round_records
+    ]
     narration = narrate(
         result,
         ScriptedClient(
@@ -143,12 +173,7 @@ def test_incomplete_ai_narration_does_not_replace_rounds():
                 ModelResponse(
                     content=json.dumps(
                         {
-                            "events": [
-                                {
-                                    "round": 1,
-                                    "text": "The Swordsmen and the Orc Boyz are still fighting.",
-                                }
-                            ],
+                            "events": events,
                             "summary": "Army A achieved a Close Victory.",
                             "tacticalAssessment": "Army A kept enough of its original army to win.",
                         }
@@ -158,11 +183,10 @@ def test_incomplete_ai_narration_does_not_replace_rounds():
         ),
     )
     assert narration.source == "ai"
-    assert len(narration.events) == 1
-    assert commentary_by_round(narration, result) == {
-        1: "The Swordsmen and the Orc Boyz are still fighting."
+    assert len(narration.events) == len(result.round_records)
+    assert set(commentary_by_round(narration, result)) == {
+        record.round_number for record in result.round_records
     }
-    assert [record.round_number for record in result.round_records] == list(range(1, 19))
 
 
 def test_invalid_ai_narration_is_rejected():
@@ -247,6 +271,8 @@ def test_battle_start_does_not_wait_for_narration():
     assert "/api/battle/narrate" in battle
     assert "roundRecords" in battle
     assert "await api(\"/api/battle/narrate\"" not in battle
+    assert "startPlayback()" in battle
+    assert "Generating AI battle narration..." in battle
 
 
 def test_final_results_stay_hidden_until_playback_finishes():
@@ -260,9 +286,28 @@ def test_final_results_stay_hidden_until_playback_finishes():
     assert ">Skip to Results<" in html
     assert script.count("finalResults.hidden = false") == 1
     play = script.split("function play")[1].split("function renderStatus")[0]
-    multi_round = play.split("if (rounds.length === 0)")[1]
-    assert multi_round.index("revealed = 1") < multi_round.index("schedule();")
-    assert "finish();" in multi_round.split("revealed = 1")[0]
+    start = play.split("function startPlayback")[1].split("function applyStory")[0]
+    assert start.index("revealed = 1") < start.index("schedule();")
+    assert "finish();" in start.split("revealed = 1")[0]
+
+
+def test_battle_page_shows_ai_only_round_narration():
+    html = (ROOT / "templates" / "battle_results.html").read_text(encoding="utf-8")
+    script = (ROOT / "static" / "js" / "battle.js").read_text(encoding="utf-8")
+    assert 'id="narration-status"' in html
+    assert "Generating AI battle narration..." in html
+    assert "AI Tactical Assessment" in html
+    assert "AI narration ready." in script
+    assert "AI narration unavailable." in script
+    assert "Combat Details" not in script
+    assert "combat-details" not in script
+    assert "record.text" not in script
+    assert "ai-narration" in script
+    assert "round-narration" in script
+    assert "/api/battle/narrate" in script
+    assert "await api(\"/api/battle/narrate\"" not in script
+    assert "startPlayback()" in script
+    assert "Generating AI battle narration..." in script
 
 
 def test_thinking_mode_stays_disabled():

@@ -15,15 +15,18 @@ function play(result) {
   const total = Number(result.rounds) || 0;
   const commentary = {};
   let aiAssessment = null;
+  let aiSummary = null;
   let narrationState = "pending";
   let revealed = 0;
   let paused = false;
   let finished = false;
+  let playbackStarted = false;
   let timer = null;
   const log = document.getElementById("narration-log");
   const current = document.getElementById("current-round");
   const progress = document.getElementById("progress");
   const progressBar = document.getElementById("progress-bar");
+  const narrationStatus = document.getElementById("narration-status");
 
   function delay() {
     return Number(document.getElementById("speed").value);
@@ -36,9 +39,42 @@ function play(result) {
     }
   }
 
+  function updateNarrationStatus() {
+    if (!narrationStatus) {
+      return;
+    }
+    if (narrationState === "ai") {
+      narrationStatus.textContent = "AI narration ready.";
+      narrationStatus.className = "ok";
+      return;
+    }
+    if (narrationState === "pending") {
+      narrationStatus.textContent = "Generating AI battle narration...";
+      narrationStatus.className = "";
+      return;
+    }
+    narrationStatus.textContent = "AI narration unavailable.";
+    narrationStatus.className = "error";
+  }
+
+  function roundNarrative(record) {
+    if (narrationState === "ai" && commentary[record.round]) {
+      return commentary[record.round];
+    }
+    if (narrationState === "pending") {
+      return "Generating AI battle narration...";
+    }
+    return "AI narration unavailable.";
+  }
+
   function render() {
+    updateNarrationStatus();
     const shown = revealed === 0 ? 0 : rounds[revealed - 1].round;
-    current.textContent = total === 0 ? "No rounds were fought." : `Round ${shown} of ${total}`;
+    if (!playbackStarted && narrationState === "pending") {
+      current.textContent = total === 0 ? "No rounds were fought." : "Waiting for AI battle narration...";
+    } else {
+      current.textContent = total === 0 ? "No rounds were fought." : `Round ${shown} of ${total}`;
+    }
     const percent = total === 0 ? 100 : Math.round((revealed / total) * 100);
     progressBar.style.width = `${percent}%`;
     progress.setAttribute("aria-valuenow", String(percent));
@@ -46,12 +82,12 @@ function play(result) {
     renderStatus("status-a", "Army A", result.armyA, record);
     renderStatus("status-b", "Army B", result.armyB, record);
     log.replaceChildren();
-    const start = (result.events || []).find((event) => event.type === "battle_started");
-    if (start) {
-      log.appendChild(line(start.message));
+    if (!playbackStarted && narrationState === "pending") {
+      log.appendChild(line("Generating AI battle narration..."));
+      return;
     }
     rounds.slice(0, revealed).forEach((item) => {
-      log.appendChild(roundItem(item, commentary[item.round]));
+      log.appendChild(roundItem(item, roundNarrative(item), narrationState === "ai" && Boolean(commentary[item.round])));
     });
   }
 
@@ -68,7 +104,7 @@ function play(result) {
 
   function schedule() {
     clearTimer();
-    if (paused || finished) {
+    if (paused || finished || !playbackStarted) {
       return;
     }
     timer = setTimeout(() => {
@@ -82,7 +118,27 @@ function play(result) {
     }, delay());
   }
 
+  function startPlayback() {
+    if (playbackStarted) {
+      return;
+    }
+    playbackStarted = true;
+    if (rounds.length === 0) {
+      render();
+      finish();
+      return;
+    }
+    revealed = 1;
+    render();
+    schedule();
+  }
+
   function applyStory(story) {
+    Object.keys(commentary).forEach((key) => {
+      delete commentary[key];
+    });
+    aiAssessment = null;
+    aiSummary = null;
     if (story && story.source === "ai") {
       const known = new Set(rounds.map((item) => item.round));
       (story.events || []).forEach((event) => {
@@ -90,10 +146,16 @@ function play(result) {
           commentary[event.round] = event.text;
         }
       });
-      aiAssessment = story.tacticalAssessment || null;
-      narrationState = "ai";
+      const complete = rounds.length === 0 || rounds.every((item) => commentary[item.round]);
+      if (complete) {
+        aiAssessment = story.tacticalAssessment || null;
+        aiSummary = story.summary || null;
+        narrationState = "ai";
+      } else {
+        narrationState = "unavailable";
+      }
     } else {
-      narrationState = "deterministic";
+      narrationState = "unavailable";
     }
     render();
     if (finished) {
@@ -105,15 +167,21 @@ function play(result) {
     const saved = storageGet("wh.narration");
     if (saved) {
       applyStory(saved);
+      startPlayback();
       return;
     }
+    updateNarrationStatus();
+    render();
     api("/api/battle/narrate", { result })
       .then((story) => {
         storageSet("wh.narration", story);
         applyStory(story);
+        startPlayback();
       })
       .catch(() => {
-        narrationState = "deterministic";
+        narrationState = "unavailable";
+        render();
+        startPlayback();
         if (finished) {
           showResults(result);
         }
@@ -128,11 +196,19 @@ function play(result) {
     document.getElementById("winner-line").textContent =
       `${battleResult.winner}${classification}. Rounds: ${battleResult.rounds}.`;
     document.getElementById("summary-line").textContent =
-      battleResult.deterministicSummary || "";
-    document.getElementById("assessment").textContent =
-      narrationState === "ai" && aiAssessment
-        ? aiAssessment
-        : (battleResult.deterministicAssessment || "");
+      narrationState === "ai" && aiSummary
+        ? aiSummary
+        : (battleResult.deterministicSummary || "");
+    const assessmentTitle = document.getElementById("tactical-assessment-title");
+    const assessment = document.getElementById("assessment");
+    if (narrationState === "ai" && aiAssessment) {
+      assessmentTitle.textContent = "AI Tactical Assessment";
+      assessment.textContent = aiAssessment;
+    } else {
+      assessmentTitle.textContent = "Tactical Assessment";
+      assessment.textContent =
+        battleResult.deterministicAssessment || "AI narration unavailable.";
+    }
     document.getElementById("source-line").textContent = sourceLine();
     const host = document.getElementById("compositions");
     host.replaceChildren();
@@ -142,12 +218,12 @@ function play(result) {
 
   function sourceLine() {
     if (narrationState === "ai") {
-      return "Tactical assessment: AI, checked against the recorded simulation.";
+      return "Narration source: AI, checked against the recorded simulation.";
     }
     if (narrationState === "pending") {
-      return "Tactical assessment: deterministic record. AI narration is still being generated.";
+      return "Narration source: waiting for AI battle narration.";
     }
-    return "Tactical assessment: deterministic record.";
+    return "Narration source: AI narration unavailable.";
   }
 
   document.getElementById("pause").addEventListener("click", () => {
@@ -155,7 +231,7 @@ function play(result) {
     clearTimer();
   });
   document.getElementById("resume").addEventListener("click", () => {
-    if (finished) {
+    if (finished || !playbackStarted) {
       return;
     }
     paused = false;
@@ -163,7 +239,7 @@ function play(result) {
   });
   document.getElementById("next-round").addEventListener("click", () => {
     clearTimer();
-    if (finished) {
+    if (finished || !playbackStarted) {
       return;
     }
     if (revealed >= rounds.length) {
@@ -176,9 +252,14 @@ function play(result) {
       schedule();
     }
   });
-  document.getElementById("skip").addEventListener("click", finish);
+  document.getElementById("skip").addEventListener("click", () => {
+    if (!playbackStarted && narrationState === "pending") {
+      return;
+    }
+    finish();
+  });
   document.getElementById("speed").addEventListener("change", () => {
-    if (!paused && !finished) {
+    if (!paused && !finished && playbackStarted) {
       schedule();
     }
   });
@@ -190,14 +271,6 @@ function play(result) {
   });
 
   loadNarration();
-  if (rounds.length === 0) {
-    render();
-    finish();
-    return;
-  }
-  revealed = 1;
-  render();
-  schedule();
 }
 
 function renderStatus(elementId, armyName, army, record) {
@@ -232,37 +305,19 @@ function renderStatus(elementId, armyName, army, record) {
   });
 }
 
-function roundItem(record, note) {
+function roundItem(record, narrative, isAi) {
   const item = document.createElement("li");
-  item.appendChild(line(`Round ${record.round}`));
-  item.appendChild(line(
-    `Army A dealt ${record.damageDealtByA} and received ${record.damageReceivedByA}. ` +
-    `Army B dealt ${record.damageDealtByB} and received ${record.damageReceivedByB}.`
-  ));
-  item.appendChild(line(
-    `Soldiers remaining: Army A ${record.soldiersA}, Army B ${record.soldiersB}. ` +
-    `Health remaining: Army A ${record.remainingHealthA}, Army B ${record.remainingHealthB}.`
-  ));
-  record.units.forEach((unit) => {
-    item.appendChild(line(
-      `${unit.army} ${unit.name}: ${unit.survivingCount} surviving, ${casualtyLabel(unit.casualties)}.`
-    ));
-  });
-  if (record.activeSpells.length) {
-    item.appendChild(line(`Active spells: ${record.activeSpells.join(", ")}.`));
-  }
-  (record.specialAbilities || []).forEach((text) => item.appendChild(line(text)));
-  (record.destroyedGroups || []).forEach((text) => item.appendChild(line(text)));
-  (record.lineChanges || []).forEach((text) => item.appendChild(line(text)));
-  if (note) {
-    item.appendChild(line(note));
-  }
-  return item;
-}
+  item.className = "round-entry";
 
-function casualtyLabel(count) {
-  const losses = Number(count);
-  return `${losses} ${losses === 1 ? "casualty" : "casualties"}`;
+  const heading = document.createElement("h3");
+  heading.textContent = `Round ${record.round}`;
+  item.appendChild(heading);
+
+  const description = document.createElement("p");
+  description.className = isAi ? "round-narration ai-narration" : "round-narration";
+  description.textContent = narrative;
+  item.appendChild(description);
+  return item;
 }
 
 function line(text) {

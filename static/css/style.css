@@ -113,6 +113,34 @@ th, td {
   min-height: 6rem;
 }
 
+#narration-status {
+  font-weight: 600;
+  min-height: 1.2rem;
+}
+
+.round-entry .round-narration {
+  margin: 0.35rem 0 0.55rem;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.round-entry .ai-narration {
+  border-left: 3px solid #2d3d2a;
+  padding-left: 0.65rem;
+}
+
+#tactical-assessment-block {
+  margin: 0.85rem 0;
+  padding: 0.65rem 0.75rem;
+  background: #f7f3eb;
+  border: 1px solid #ddd3c4;
+}
+
+#tactical-assessment-block h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+
 .progress,
 .health-bar {
   height: 0.7rem;

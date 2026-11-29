@@ -1,0 +1,19 @@
+{
+  "events": [
+    {
+      "round": 1,
+      "text": "The Empire's Swordsmen surged forward with disciplined precision, their blades flashing as they drove back the frenzied Goblins, who barely managed to hold their ground."
+    },
+    {
+      "round": 2,
+      "text": "The Goblins, overwhelmed by the sheer force of the Empire's advance, began to break apart, their numbers dwindling as the Swordsmen pressed on with relentless determination."
+    },
+    {
+      "round": 3,
+      "text": "In the final round, the Empire's forces delivered a crushing blow, scattering the last remnants of the Goblins and securing a complete and decisive victory."
+    }
+  ],
+  "summary": "Army A achieved a Decisive Victory.",
+  "tacticalAssessment": "The Empire's disciplined and focused assault on the disorganized Greenskins led to their complete destruction, resulting in a decisive victory.",
+  "source": "ai"
+}

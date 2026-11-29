@@ -21,7 +21,7 @@ from simulation.precision import D
 def narrate(result: BattleResult, client: OllamaClient | None = None) -> Narration:
     fallback = deterministic_narration(result)
     try:
-        model = client or OllamaClient(timeout=60)
+        model = client or OllamaClient(timeout=180)
         if client is None:
             model.retries = 0
     except Exception:
@@ -42,12 +42,15 @@ def narrate(result: BattleResult, client: OllamaClient | None = None) -> Narrati
         if parsed is not None:
             return parsed
         messages.append({"role": "assistant", "content": response.content or ""})
+        required_rounds = len(result.round_records)
         messages.append(
             {
                 "role": "user",
                 "content": (
                     "That narration did not match the recorded result. "
                     f"The summary must agree with this outcome: {fallback.summary} "
+                    f"Include exactly one narrative event for each of the {required_rounds} completed rounds. "
+                    "Write battle prose only. Do not list damage, health, casualties, or line numbers. "
                     "Return only the JSON object."
                 ),
             }
@@ -164,30 +167,45 @@ def _prompt(result: BattleResult) -> str:
                 for unit in result.army_b.units
             ],
         },
-        "notableRounds": _notable_rounds(result),
+        "roundRecords": _round_briefs(result),
     }
     return (
-        "Write one short JSON narration for this completed battle. "
-        "Use only these facts. Do not restate every round, and do not change any number.\n"
+        "Write one JSON narration for this completed battle. "
+        "Include exactly one short narrative event for every completed round in roundRecords, "
+        "including quiet rounds. Use only these facts. Do not invent units or change any number. "
+        "Do not write damage totals, health totals, casualty counts, or line positions in the event text.\n"
         + json.dumps(to_public(payload))
     )
 
 
-def _notable_rounds(result: BattleResult) -> list[dict]:
-    notes = []
+def _round_briefs(result: BattleResult) -> list[dict]:
+    briefs = []
     for record in result.round_records:
-        if not (record.active_spells or record.special_abilities or record.destroyed_groups or record.line_changes):
-            continue
-        notes.append(
+        briefs.append(
             {
                 "round": record.round_number,
+                "armyAPressure": "stronger"
+                if record.damage_dealt_a > record.damage_dealt_b
+                else ("even" if record.damage_dealt_a == record.damage_dealt_b else "weaker"),
+                "armyBPressure": "stronger"
+                if record.damage_dealt_b > record.damage_dealt_a
+                else ("even" if record.damage_dealt_b == record.damage_dealt_a else "weaker"),
+                "units": [
+                    {
+                        "army": unit.army,
+                        "name": unit.name,
+                        "survivingCount": unit.surviving_count,
+                        "casualties": unit.casualties,
+                    }
+                    for unit in record.units
+                ],
                 "activeSpells": record.active_spells,
                 "specialAbilities": record.special_abilities,
                 "destroyedGroups": record.destroyed_groups,
                 "lineChanges": record.line_changes,
             }
         )
-    return notes
+    return briefs
 
 
 def _parse(content: str, result: BattleResult) -> Narration | None:
@@ -216,8 +234,14 @@ def _matches_result(narration: Narration, result: BattleResult) -> bool:
     elif "inconclusive" not in summary:
         return False
     known_rounds = {record.round_number for record in result.round_records}
-    known_rounds.add(0)
     if any(event.round_number not in known_rounds for event in narration.events):
+        return False
+    covered = {
+        event.round_number
+        for event in narration.events
+        if event.round_number in known_rounds and event.text.strip()
+    }
+    if known_rounds and covered != known_rounds:
         return False
     combined = " ".join(
         [narration.summary, narration.tactical_assessment, *(event.text for event in narration.events)]
